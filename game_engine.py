@@ -222,7 +222,10 @@ class GameRoom:
         red_cnt = sum(1 for p in self.players.values() if p["team"] == "red")
         blue_cnt = sum(1 for p in self.players.values() if p["team"] == "blue")
         if team not in ("red", "blue"):
-            team = "red" if red_cnt <= blue_cnt else "blue"
+            if red_cnt == blue_cnt:
+                team = random.choice(["red", "blue"])
+            else:
+                team = "red" if red_cnt < blue_cnt else "blue"
 
         used_avatars = {p["avatar"]["id"] for p in self.players.values()}
         avatar = next((a for a in AVATARS if a["id"] == avatar_id), None)
@@ -291,6 +294,14 @@ class GameRoom:
     def clear_bots(self):
         for pid in [k for k, v in self.players.items() if v["isBot"]]:
             del self.players[pid]
+        self.state_version += 1
+
+    def shuffle_teams(self):
+        plist = list(self.players.values())
+        random.shuffle(plist)
+        start_red = random.choice([True, False])
+        for idx, p in enumerate(plist):
+            p["team"] = "red" if ((idx % 2 == 0) == start_red) else "blue"
         self.state_version += 1
 
     def update_settings(self, patch):
@@ -792,8 +803,9 @@ class GameRoom:
                         })
 
         self.turn_events = events
-        # Allow enough time for host to animate highlights (6.5s)
-        self.phase_ends_at = time.time() + 6.5
+        juicy_cnt = sum(1 for e in events if e["type"] != "move")
+        resolve_dur = min(14.0, max(8.5, 4.0 + juicy_cnt * 1.25))
+        self.phase_ends_at = time.time() + resolve_dur
         self.state_version += 1
 
     def compute_team_scores(self):

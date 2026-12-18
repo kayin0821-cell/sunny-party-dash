@@ -277,6 +277,12 @@ class PartyHandler(BaseHTTPRequestHandler):
             broadcast_state()
             return self.send_json({"ok": True})
 
+        if path == "/api/host/shuffle":
+            with room_lock:
+                room.shuffle_teams()
+            broadcast_state()
+            return self.send_json({"ok": True})
+
         return self.send_json({"ok": False, "error": "Unknown endpoint"}, status=404)
 
 

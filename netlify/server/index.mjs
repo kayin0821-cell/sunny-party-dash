@@ -152,7 +152,11 @@ class GameRoom {
     const list = [...this.players.values()];
     const redCnt = list.filter((p) => p.team === "red").length;
     const blueCnt = list.filter((p) => p.team === "blue").length;
-    const finalTeam = team === "red" || team === "blue" ? team : redCnt <= blueCnt ? "red" : "blue";
+    const finalTeam = team === "red" || team === "blue"
+      ? team
+      : redCnt === blueCnt
+        ? (Math.random() < 0.5 ? "red" : "blue")
+        : (redCnt < blueCnt ? "red" : "blue");
 
     const usedAv = new Set(list.map((p) => p.avatar.id));
     let avatar = AVATARS.find((a) => a.id === avatarId);
@@ -213,6 +217,15 @@ class GameRoom {
     for (const [k, v] of this.players.entries()) {
       if (v.isBot) this.players.delete(k);
     }
+    this.version++;
+  }
+
+  shuffleTeams() {
+    const list = shuffle([...this.players.values()]);
+    const startRed = Math.random() < 0.5;
+    list.forEach((p, idx) => {
+      p.team = (idx % 2 === 0) === startRed ? "red" : "blue";
+    });
     this.version++;
   }
 
@@ -549,7 +562,9 @@ class GameRoom {
     }
 
     this.turnEvents = events;
-    this.phaseEndsAt = this.nowSec() + 6.5;
+    const juicyCount = events.filter((e) => e.type !== "move").length;
+    const resolveDur = Math.min(14, Math.max(8.5, 4.0 + juicyCount * 1.25));
+    this.phaseEndsAt = this.nowSec() + resolveDur;
     this.version++;
   }
 
@@ -793,6 +808,11 @@ export default async function handler(req) {
     }
     if (path === "/api/host/reset") {
       room.resetSeries();
+      broadcast();
+      return jsonResp({ ok: true });
+    }
+    if (path === "/api/host/shuffle") {
+      room.shuffleTeams();
       broadcast();
       return jsonResp({ ok: true });
     }

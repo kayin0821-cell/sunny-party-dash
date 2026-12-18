@@ -76,17 +76,40 @@
     }
     .mini-btn:hover { transform: translateY(-2px); background: rgba(15,23,42,0.9); }
 
-    /* Bottom Action Ticker */
+    /* Bottom Status Pill */
     .ticker-bar {
       position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      width: min(920px, 92vw);
-      background: rgba(15, 23, 42, 0.86); color: #fff;
-      border: 3.5px solid #FDE047; border-radius: 20px;
-      padding: 12px 24px; text-align: center; font-size: 22px; font-weight: 900;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-      z-index: 20; transition: all 0.25s;
+      width: min(620px, 86vw);
+      background: rgba(15, 23, 42, 0.84); color: #fff;
+      border: 3px solid #FDE047; border-radius: 999px;
+      padding: 10px 22px; text-align: center; font-size: 18px; font-weight: 900;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.3);
+      z-index: 20; transition: all 0.25s; backdrop-filter: blur(6px);
     }
     .ticker-bar.hidden { opacity: 0; pointer-events: none; transform: translate(-50%, 24px); }
+
+    /* Right-side Live Battle Feed (Readable Stacked Cards) */
+    .battle-feed {
+      position: fixed; top: 108px; right: 18px; width: min(350px, 31vw);
+      display: flex; flex-direction: column; gap: 8px;
+      z-index: 19; pointer-events: none;
+    }
+    .battle-feed.hidden { display: none; }
+    .feed-card {
+      background: rgba(255, 253, 245, 0.94); color: #1E293B;
+      border-left: 7px solid #38BDF8; border-radius: 16px;
+      padding: 10px 14px; font-size: 15.5px; font-weight: 900; line-height: 1.38;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.24);
+      animation: feedIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    }
+    .feed-card.sabotage { border-left-color: #EF4444; background: rgba(254, 242, 242, 0.96); color: #991B1B; }
+    .feed-card.treasure { border-left-color: #F59E0B; background: rgba(254, 252, 232, 0.97); color: #92400E; }
+    .feed-card.shield   { border-left-color: #06B6D4; background: rgba(236, 254, 255, 0.96); color: #155E75; }
+    .feed-card.good     { border-left-color: #22C55E; background: rgba(240, 253, 244, 0.96); color: #166534; }
+    @keyframes feedIn {
+      from { opacity: 0; transform: translateX(36px) scale(0.95); }
+      to   { opacity: 1; transform: translateX(0) scale(1); }
+    }
 
     /* Overlays */
     .overlay {
@@ -273,7 +296,10 @@
     </div>
   </div>
 
-  <!-- Live Action Ticker -->
+  <!-- Right-side Readable Battle Feed -->
+  <div class="battle-feed hidden" id="battle-feed"></div>
+
+  <!-- Bottom Status Pill -->
   <div class="ticker-bar hidden" id="ticker-bar">準備開始！</div>
 
   <!-- Lobby Overlay -->
@@ -296,8 +322,9 @@
             <div style="font-size:13px;color:#475569;font-weight:700;margin-top:2px;">不用下載 App，單手就能玩</div>
             <div class="join-url" id="join-url">載入中...</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              <button class="btn-secondary" onclick="hostPost('/api/host/shuffle')">🔀 隨機分隊</button>
               <button class="btn-secondary" onclick="hostPost('/api/host/bots',{mode:'fill'})">🤖 補滿 5v5</button>
-              <button class="btn-secondary" onclick="hostPost('/api/host/bots',{mode:'clear'})">🧹 清除機器人</button>
+              <button class="btn-secondary" onclick="hostPost('/api/host/bots',{mode:'clear'})">🧹 清除AI</button>
             </div>
           </div>
         </div>
@@ -449,28 +476,50 @@
       });
     }
 
+    let feedTimers = [];
+    function clearFeedTimers() {
+      feedTimers.forEach((t) => clearTimeout(t));
+      feedTimers = [];
+    }
+
+    function classifyEvent(type) {
+      if (['bomb', 'freeze', 'magnet', 'swap', 'trap_hit', 'trap_place', 'event_bad'].includes(type)) return 'sabotage';
+      if (['treasure', 'tile_bonus', 'lap'].includes(type)) return 'treasure';
+      if (['shield', 'reflect', 'trap_block'].includes(type)) return 'shield';
+      return 'good';
+    }
+
     function playTickerSequence(events) {
-      if (tickerTimer) clearTimeout(tickerTimer);
+      clearFeedTimers();
+      const feed = document.getElementById('battle-feed');
       const bar = document.getElementById('ticker-bar');
+      feed.classList.remove('hidden');
+      feed.innerHTML = '';
+
       if (!events || !events.length) {
         bar.textContent = '✨ 本回合結算完成！';
         bar.classList.remove('hidden');
         return;
       }
-      // Prioritize juicy events (sabotage, treasures, traps, laps)
+
+      // Prioritize exciting events (sabotage, treasures, traps, laps, bonuses)
       const juicy = events.filter((e) => e.type !== 'move');
-      const list = juicy.length ? juicy : events;
+      const list = juicy.length ? juicy : events.slice(0, 5);
       bar.classList.remove('hidden');
-      let i = 0;
-      const step = () => {
-        if (i >= list.length) return;
-        bar.textContent = list[i].text;
-        i++;
-        if (i < list.length) {
-          tickerTimer = setTimeout(step, Math.max(700, Math.floor(5600 / list.length)));
-        }
-      };
-      step();
+      bar.textContent = `🎬 第 ${curState?.round || ''} 回合戰況演出中（共 ${list.length} 件大事）`;
+
+      list.forEach((ev, idx) => {
+        const t = setTimeout(() => {
+          const card = document.createElement('div');
+          card.className = `feed-card ${classifyEvent(ev.type)}`;
+          card.textContent = ev.text;
+          feed.prepend(card);
+          while (feed.children.length > 5) {
+            feed.removeChild(feed.lastChild);
+          }
+        }, idx * 1250);
+        feedTimers.push(t);
+      });
     }
 
     function applyState(state) {
@@ -529,6 +578,9 @@
         document.getElementById('red-roster').innerHTML = renderRoster(reds);
         document.getElementById('blue-roster').innerHTML = renderRoster(blues);
         document.getElementById('ticker-bar').classList.add('hidden');
+        document.getElementById('battle-feed').classList.add('hidden');
+        document.getElementById('battle-feed').innerHTML = '';
+        clearFeedTimers();
       }
 
       // Phase transition animations

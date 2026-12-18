@@ -130,7 +130,7 @@ class SunnyBoardRenderer {
         } else if (ev.type === 'move' && actor) {
           window.partySFX?.jump();
         }
-      }, idx * 240);
+      }, idx * 550);
     });
   }
 
