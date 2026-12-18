@@ -211,10 +211,15 @@
           🔥 FEVER TIME！金幣與寶箱獎勵 ×2 🔥
         </div>
 
-        <div class="field-label" style="margin-top:0;">1️⃣ 選擇本回合移動步數</div>
-        <div class="move-grid" id="move-grid"></div>
+        <div style="background:linear-gradient(135deg,#FEF08A,#FDE047);border:3px solid #F59E0B;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <div style="font-size:38px;">🎲</div>
+          <div>
+            <div style="font-size:17px;font-weight:900;color:#78350F;">本回合隨機擲骰前進（1～6點）</div>
+            <div style="font-size:12.5px;font-weight:800;color:#92400E;">選好想放的陷害技能後，按下下方按鈕擲骰！</div>
+          </div>
+        </div>
 
-        <div class="field-label" style="margin-top:14px;">2️⃣ 使用陷害／輔助技能（可選一張）</div>
+        <div class="field-label" style="margin-top:4px;">🎴 選擇陷害／輔助技能（可選一張，不選也能直接擲骰）</div>
         <div class="skill-list" id="skill-list"></div>
 
         <div class="target-box hidden" id="target-box">
@@ -222,7 +227,7 @@
           <div class="target-grid" id="target-grid"></div>
         </div>
 
-        <button class="big-cta" id="btn-submit" onclick="submitAction()">✅ 鎖定指令！</button>
+        <button class="big-cta" id="btn-submit" onclick="submitAction()">🎲 擲骰子＆鎖定指令！</button>
       </div>
 
       <!-- Waiting / Resolving / Round Over -->
@@ -252,9 +257,9 @@
     let chosenTeam = 'red';
     let chosenAvatar = 'fox';
     let curState = null;
-    let selectedMoveIdx = 0;
     let selectedSkillId = null;
     let selectedTargetId = null;
+    let lastRolled = null;
     let lastRoundRendered = -1;
     let iceTapsNeeded = 5;
     let localTimer = 0;
@@ -326,13 +331,14 @@
 
     async function submitAction() {
       if (!playerId || !curState) return;
-      if (navigator.vibrate) navigator.vibrate(35);
-      await apiPost('/api/action', {
+      if (navigator.vibrate) navigator.vibrate([35, 30, 50]);
+      const res = await apiPost('/api/action', {
         playerId,
-        moveIdx: selectedMoveIdx,
+        moveIdx: 0,
         skillId: selectedSkillId,
         targetId: selectedTargetId,
       });
+      if (res && res.rolled) lastRolled = res.rolled;
     }
 
     async function tapIce() {
@@ -349,14 +355,6 @@
       if (!curState || !playerId) return;
       const me = curState.players.find((p) => p.id === playerId);
       if (!me) return;
-
-      // Move cards
-      document.getElementById('move-grid').innerHTML = me.moveCards.map((c, idx) => `
-        <button class="move-card ${selectedMoveIdx === idx ? 'active' : ''}" onclick="selectMove(${idx})">
-          <div class="mv-num">${c.isDice ? '🎲' : c.value}</div>
-          <div class="mv-lbl">${c.label}</div>
-        </button>
-      `).join('');
 
       // Skills
       const skEl = document.getElementById('skill-list');
@@ -450,9 +448,9 @@
           `目前地圖：${state.map.emoji}${state.map.name}｜目標：${modeNames[state.settings.winMode]}｜共 ${state.settings.maxRounds} 回合`;
       } else if (state.phase === 'planning' && !me.ready) {
         if (lastRoundRendered !== state.round) {
-          selectedMoveIdx = 0;
           selectedSkillId = null;
           selectedTargetId = null;
+          lastRolled = null;
           lastRoundRendered = state.round;
         }
         document.getElementById('fever-note').classList.toggle('hidden', !state.fever);
@@ -460,9 +458,10 @@
         renderPlanningControls();
       } else if (state.phase === 'planning' && me.ready) {
         subWatch.classList.remove('hidden');
-        document.getElementById('watch-emoji').textContent = '✅';
-        document.getElementById('watch-title').textContent = '指令已鎖定！';
-        document.getElementById('watch-sub').textContent = '等待其他玩家送出，準備看大螢幕！';
+        const diceVal = me.action?.rolled || lastRolled;
+        document.getElementById('watch-emoji').textContent = '🎲';
+        document.getElementById('watch-title').textContent = diceVal ? `你擲出了 ${diceVal} 點！` : '指令已鎖定！';
+        document.getElementById('watch-sub').textContent = '等待其他玩家擲骰，準備看大螢幕演出！';
       } else if (state.phase === 'resolving') {
         subWatch.classList.remove('hidden');
         document.getElementById('watch-emoji').textContent = '🎬';

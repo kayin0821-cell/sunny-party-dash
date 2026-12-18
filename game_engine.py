@@ -192,16 +192,7 @@ class GameRoom:
         return list(SKILLS.values())
 
     def deal_move_cards(self):
-        # 3 tactical move choices per turn: low, mid, high/dice
-        c1 = random.choice([1, 2])
-        c2 = random.choice([3, 4])
-        c3 = random.choice([5, 6, 0])  # 0 means Lucky Dice (1~6)
-        cards = [
-            {"value": c1, "label": f"走 {c1} 步", "isDice": False},
-            {"value": c2, "label": f"走 {c2} 步", "isDice": False},
-            {"value": c3, "label": "幸運骰子" if c3 == 0 else f"走 {c3} 步", "isDice": c3 == 0},
-        ]
-        return cards
+        return [{"value": 0, "label": "幸運骰子 (1~6)", "isDice": True}]
 
     def deal_initial_skills(self):
         pool = self.get_available_skills()
@@ -440,8 +431,10 @@ class GameRoom:
                     target_id = random.choice(enemies) if enemies else None
             else:
                 target_id = pid
+        rolled = random.randint(1, 6)
         p["action"] = {
-            "moveIdx": move_idx,
+            "moveIdx": 0,
+            "rolled": rolled,
             "skillId": skill_id,
             "targetId": target_id,
         }
@@ -452,7 +445,7 @@ class GameRoom:
         humans = [pl for pl in self.players.values() if not pl["isBot"]]
         if humans and all(pl["ready"] for pl in humans):
             self.resolve_turn()
-        return True
+        return rolled
 
     def unfreeze_player(self, pid):
         p = self.players.get(pid)
@@ -463,24 +456,6 @@ class GameRoom:
         return False
 
     def choose_bot_action(self, bot):
-        # Smart bot: pick move card that lands on a treasure or coin tile if possible
-        best_idx = 0
-        best_score = -999
-        board_len = len(self.tiles)
-        for i, card in enumerate(bot["moveCards"]):
-            val = card["value"] if not card["isDice"] else 3
-            dest = (bot["pos"] + val) % board_len
-            sc = val * 2
-            if dest in self.treasures:
-                sc += 100
-            if self.tiles[dest]["type"] in ("coin", "bonus", "boost"):
-                sc += 20
-            if dest in self.traps and self.traps[dest]["ownerTeam"] != bot["team"]:
-                sc -= 40
-            if sc > best_score:
-                best_score = sc
-                best_idx = i
-
         # 65% chance bot uses a skill if it has one
         skill_id = None
         target_id = None
@@ -490,13 +465,12 @@ class GameRoom:
             if sk["targetType"] == "enemy":
                 enemies = [e for e in self.players.values() if e["team"] != bot["team"]]
                 if enemies:
-                    # Target richest/leading enemy
                     enemies.sort(key=lambda e: e["treasures"] * 30 + e["coins"], reverse=True)
                     target_id = enemies[0]["id"]
             else:
                 target_id = bot["id"]
 
-        bot["action"] = {"moveIdx": best_idx, "skillId": skill_id, "targetId": target_id}
+        bot["action"] = {"moveIdx": 0, "rolled": random.randint(1, 6), "skillId": skill_id, "targetId": target_id}
         bot["ready"] = True
 
     def resolve_turn(self):
@@ -513,7 +487,7 @@ class GameRoom:
                 if p["isBot"]:
                     self.choose_bot_action(p)
                 else:
-                    p["action"] = {"moveIdx": 0, "skillId": None, "targetId": None}
+                    p["action"] = {"moveIdx": 0, "rolled": random.randint(1, 6), "skillId": None, "targetId": None}
                     p["ready"] = True
 
         # Snapshot turn order (randomized for fairness)
@@ -639,8 +613,7 @@ class GameRoom:
             p["frozen"] = False
 
             act = p["action"]
-            card = p["moveCards"][act["moveIdx"]]
-            base_steps = random.randint(1, 6) if card["isDice"] else card["value"]
+            base_steps = act.get("rolled") or random.randint(1, 6)
             total_steps = base_steps + turbo_bonus.get(p["id"], 0)
             path = []
             start_pos = p["pos"]
@@ -713,8 +686,9 @@ class GameRoom:
                 "fromTile": start_pos,
                 "path": path,
                 "steps": len(path),
-                "isDice": card["isDice"],
-                "text": f"🐾 {p['name']} 前進了 {len(path)} 格！",
+                "isDice": True,
+                "rolled": base_steps,
+                "text": f"🎲 {p['name']} 擲出 {base_steps} 點，前進 {len(path)} 格！",
             })
 
             if not hit_trap:

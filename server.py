@@ -209,14 +209,14 @@ class PartyHandler(BaseHTTPRequestHandler):
 
         if path == "/api/action":
             with room_lock:
-                ok = room.submit_action(
+                rolled = room.submit_action(
                     body.get("playerId"),
-                    body.get("moveIdx", 0),
+                    0,
                     body.get("skillId"),
                     body.get("targetId"),
                 )
             broadcast_state()
-            return self.send_json({"ok": ok})
+            return self.send_json({"ok": bool(rolled), "rolled": rolled or None})
 
         if path == "/api/unfreeze":
             with room_lock:

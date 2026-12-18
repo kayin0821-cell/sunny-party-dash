@@ -125,14 +125,7 @@ class GameRoom {
   }
 
   dealMoveCards() {
-    const c1 = pick([1, 2]);
-    const c2 = pick([3, 4]);
-    const c3 = pick([5, 6, 0]);
-    return [
-      { value: c1, label: `走 ${c1} 步`, isDice: false },
-      { value: c2, label: `走 ${c2} 步`, isDice: false },
-      { value: c3, label: c3 === 0 ? "幸運骰子" : `走 ${c3} 步`, isDice: c3 === 0 },
-    ];
+    return [{ value: 0, label: "幸運骰子 (1~6)", isDice: true }];
   }
 
   dealInitialSkills() {
@@ -354,7 +347,8 @@ class GameRoom {
         tId = pid;
       }
     }
-    p.action = { moveIdx: mIdx, skillId: sId, targetId: tId };
+    const rolled = randInt(1, 6);
+    p.action = { moveIdx: 0, rolled, skillId: sId, targetId: tId };
     p.ready = true;
     this.version++;
 
@@ -362,7 +356,7 @@ class GameRoom {
     if (humans.length && humans.every((pl) => pl.ready)) {
       this.resolveTurn();
     }
-    return true;
+    return rolled;
   }
 
   unfreezePlayer(pid) {
@@ -376,19 +370,6 @@ class GameRoom {
   }
 
   chooseBotAction(bot) {
-    const n = this.tiles.length;
-    let bestIdx = 0;
-    let bestScore = -999;
-    bot.moveCards.forEach((c, i) => {
-      const val = c.isDice ? 3 : c.value;
-      const dest = (bot.pos + val) % n;
-      let sc = val * 2;
-      if (this.treasures.includes(dest)) sc += 100;
-      if (["coin", "bonus", "boost"].includes(this.tiles[dest].type)) sc += 20;
-      const tr = this.traps.get(dest);
-      if (tr && tr.ownerTeam !== bot.team) sc -= 40;
-      if (sc > bestScore) { bestScore = sc; bestIdx = i; }
-    });
     let skillId = null;
     let targetId = null;
     if (bot.skills.length && Math.random() < 0.65) {
@@ -401,7 +382,7 @@ class GameRoom {
         targetId = bot.id;
       }
     }
-    bot.action = { moveIdx: bestIdx, skillId, targetId };
+    bot.action = { moveIdx: 0, rolled: randInt(1, 6), skillId, targetId };
     bot.ready = true;
   }
 
@@ -415,7 +396,7 @@ class GameRoom {
     for (const p of this.players.values()) {
       if (!p.action) {
         if (p.isBot) this.chooseBotAction(p);
-        else { p.action = { moveIdx: 0, skillId: null, targetId: null }; p.ready = true; }
+        else { p.action = { moveIdx: 0, rolled: randInt(1, 6), skillId: null, targetId: null }; p.ready = true; }
       }
     }
 
@@ -480,8 +461,7 @@ class GameRoom {
         continue;
       }
       p.frozen = false;
-      const card = p.moveCards[p.action.moveIdx] || p.moveCards[0];
-      const base = card.isDice ? randInt(1, 6) : card.value;
+      const base = p.action.rolled || randInt(1, 6);
       const total = base + (turboBonus.get(p.id) || 0);
       const startPos = p.pos;
       const path = [];
@@ -525,7 +505,7 @@ class GameRoom {
         }
       }
 
-      events.push({ type: "move", actorId: p.id, fromTile: startPos, path, steps: path.length, isDice: card.isDice, text: `🐾 ${p.name} 前進了 ${path.length} 格！` });
+      events.push({ type: "move", actorId: p.id, fromTile: startPos, path, steps: path.length, isDice: true, rolled: base, text: `🎲 ${p.name} 擲出 ${base} 點，前進 ${path.length} 格！` });
 
       if (!hitTrap) {
         const tt = this.tiles[p.pos].type;
@@ -761,9 +741,9 @@ export default async function handler(req) {
       return jsonResp({ ok });
     }
     if (path === "/api/action") {
-      const ok = room.submitAction(body.playerId, body.moveIdx, body.skillId, body.targetId);
+      const rolled = room.submitAction(body.playerId, 0, body.skillId, body.targetId);
       broadcast();
-      return jsonResp({ ok });
+      return jsonResp({ ok: Boolean(rolled), rolled: rolled || null });
     }
     if (path === "/api/unfreeze") {
       const ok = room.unfreezePlayer(body.playerId);

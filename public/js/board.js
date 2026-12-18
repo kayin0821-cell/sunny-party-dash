@@ -37,9 +37,11 @@ class SunnyBoardRenderer {
 
   // Convert board grid (gx, gy in 1..7) to 2.5D isometric screen point
   gridToScreen(gx, gy) {
-    const cx = this.w * 0.5;
-    const cy = this.h * 0.53;
-    const tileW = Math.min(this.w / 10.6, this.h / 6.3);
+    const inGame = this.state && ['planning', 'resolving'].includes(this.state.phase);
+    const usableW = inGame ? this.w * 0.72 : this.w;
+    const cx = inGame ? usableW * 0.52 : this.w * 0.5;
+    const cy = this.h * 0.56;
+    const tileW = Math.min(usableW / 9.2, (this.h - 120) / 5.7);
     const tileH = tileW * 0.54;
     const rx = gx - 4;
     const ry = gy - 4;
