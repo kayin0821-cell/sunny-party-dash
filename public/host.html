@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>☀️ 陽光派對大亂鬥 — 大螢幕投影端</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --red: #EF4444;
+      --red-dark: #B91C1C;
+      --blue: #3B82F6;
+      --blue-dark: #1D4ED8;
+      --gold: #FACC15;
+      --gold-dark: #CA8A04;
+      --green: #22C55E;
+      --green-dark: #15803D;
+      --ink: #1E293B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Nunito', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background: #0EA5E9; color: var(--ink);
+    }
+    #board-wrap { position: fixed; inset: 0; }
+    #board-canvas { width: 100%; height: 100%; display: block; }
+
+    /* Top Broadcast HUD */
+    .hud-top {
+      position: fixed; top: 14px; left: 18px; right: 18px;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 16px;
+      z-index: 20; pointer-events: none;
+    }
+    .team-card {
+      pointer-events: auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 18px; border-radius: 22px; color: #fff;
+      border: 4px solid #fff;
+      box-shadow: 0 8px 0 rgba(15,23,42,0.28), 0 14px 28px rgba(15,23,42,0.22);
+    }
+    .team-card.red { background: linear-gradient(135deg, #FF5F5F, #DC2626); }
+    .team-card.blue { background: linear-gradient(135deg, #60A5FA, #2563EB); flex-direction: row-reverse; }
+    .team-title { font-size: 20px; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,0.25); }
+    .team-stars { font-size: 18px; letter-spacing: 2px; margin-top: 2px; }
+    .team-score-big { font-size: 38px; font-weight: 900; line-height: 1; text-shadow: 0 3px 0 rgba(0,0,0,0.25); }
+    .team-sub { font-size: 13px; font-weight: 800; opacity: 0.95; margin-top: 2px; }
+
+    .center-hud {
+      pointer-events: auto;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .round-pill {
+      background: linear-gradient(180deg, #FFFBEB, #FEF08A);
+      border: 4px solid #fff; border-radius: 999px;
+      padding: 8px 24px; display: flex; align-items: center; gap: 14px;
+      box-shadow: 0 7px 0 rgba(180,83,9,0.4), 0 12px 24px rgba(0,0,0,0.2);
+      color: #78350F; font-weight: 900; font-size: 18px;
+    }
+    .timer-badge {
+      background: #EF4444; color: #fff; padding: 3px 14px; border-radius: 999px;
+      font-size: 22px; min-width: 68px; text-align: center;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2);
+    }
+    .timer-badge.resolving { background: #8B5CF6; }
+    .timer-badge.paused { background: #64748B; }
+
+    .host-toolbar {
+      display: flex; gap: 6px;
+    }
+    .mini-btn {
+      border: 2.5px solid #fff; border-radius: 999px; padding: 5px 12px;
+      background: rgba(15,23,42,0.72); color: #fff; font-weight: 800; font-size: 13px;
+      cursor: pointer; transition: transform 0.1s; backdrop-filter: blur(6px);
+    }
+    .mini-btn:hover { transform: translateY(-2px); background: rgba(15,23,42,0.9); }
+
+    /* Bottom Action Ticker */
+    .ticker-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      width: min(920px, 92vw);
+      background: rgba(15, 23, 42, 0.86); color: #fff;
+      border: 3.5px solid #FDE047; border-radius: 20px;
+      padding: 12px 24px; text-align: center; font-size: 22px; font-weight: 900;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      z-index: 20; transition: all 0.25s;
+    }
+    .ticker-bar.hidden { opacity: 0; pointer-events: none; transform: translate(-50%, 24px); }
+
+    /* Overlays */
+    .overlay {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(14, 116, 144, 0.32); backdrop-filter: blur(5px);
+      padding: 20px;
+    }
+    .overlay.hidden { display: none; }
+
+    .lobby-shell {
+      width: min(1180px, 96vw); max-height: 92vh; overflow-y: auto;
+      background: rgba(255, 253, 245, 0.95);
+      border: 6px solid #FFFFFF; border-radius: 32px;
+      box-shadow: 0 14px 0 rgba(15,23,42,0.2), 0 24px 60px rgba(15,23,42,0.35);
+      padding: 22px 26px; display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 24px;
+    }
+    .lobby-header {
+      grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 3px dashed #E2E8F0; padding-bottom: 12px;
+    }
+    .brand-title {
+      font-size: 34px; font-weight: 900; color: #EA580C;
+      text-shadow: 0 3px 0 #FEF08A; display: flex; align-items: center; gap: 10px;
+    }
+    .series-badge {
+      background: linear-gradient(135deg, #FEF08A, #FACC15);
+      color: #78350F; padding: 8px 18px; border-radius: 999px;
+      font-weight: 900; font-size: 16px; border: 3px solid #fff;
+      box-shadow: 0 4px 0 rgba(180,83,9,0.3);
+    }
+
+    /* Left Column: QR & Rosters */
+    .qr-panel {
+      display: flex; gap: 16px; align-items: center;
+      background: linear-gradient(135deg, #E0F2FE, #F0F9FF);
+      border: 3px solid #7DD3FC; border-radius: 24px; padding: 14px;
+    }
+    .qr-box {
+      width: 158px; height: 158px; flex-shrink: 0; background: #fff;
+      border-radius: 16px; padding: 8px; border: 3px solid #38BDF8;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .qr-box img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+    .join-url {
+      font-size: 15px; font-weight: 900; color: #0369A1; word-break: break-all;
+      background: #fff; padding: 6px 10px; border-radius: 10px; margin: 6px 0;
+      border: 2px solid #BAE6FD;
+    }
+    .rosters {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;
+    }
+    .roster-col {
+      border-radius: 20px; padding: 12px; border: 3px solid #fff;
+      min-height: 175px; box-shadow: 0 5px 0 rgba(0,0,0,0.08);
+    }
+    .roster-col.red { background: #FEF2F2; border-color: #FCA5A5; }
+    .roster-col.blue { background: #EFF6FF; border-color: #93C5FD; }
+    .roster-head {
+      font-weight: 900; font-size: 16px; margin-bottom: 8px;
+      display: flex; justify-content: space-between;
+    }
+    .roster-col.red .roster-head { color: #DC2626; }
+    .roster-col.blue .roster-head { color: #2563EB; }
+    .player-chip {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #fff; border-radius: 12px; padding: 6px 10px; margin-bottom: 6px;
+      font-weight: 800; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    }
+    .bot-tag {
+      font-size: 11px; background: #E2E8F0; color: #475569; padding: 1px 6px; border-radius: 6px;
+    }
+    .kick-x {
+      border: none; background: transparent; color: #94A3B8; cursor: pointer; font-weight: 900;
+    }
+    .kick-x:hover { color: #EF4444; }
+
+    /* Right Column: Settings */
+    .settings-box {
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .setting-group label {
+      display: block; font-size: 14px; font-weight: 900; color: #475569; margin-bottom: 6px;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt-btn {
+      flex: 1; min-width: 105px; padding: 9px 10px; border-radius: 14px;
+      border: 3px solid #E2E8F0; background: #fff; color: #334155;
+      font-weight: 800; font-size: 13.5px; cursor: pointer; text-align: center;
+      transition: all 0.12s;
+    }
+    .opt-btn:hover { border-color: #38BDF8; transform: translateY(-1px); }
+    .opt-btn.active {
+      background: linear-gradient(180deg, #FEF08A, #FACC15);
+      border-color: #F59E0B; color: #78350F;
+      box-shadow: 0 4px 0 #D97706;
+    }
+
+    .btn-primary {
+      width: 100%; padding: 16px; border-radius: 20px; border: 4px solid #fff;
+      background: linear-gradient(180deg, #4ADE80, #16A34A);
+      color: #fff; font-size: 24px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 7px 0 #15803D, 0 12px 24px rgba(22,163,74,0.35);
+      transition: transform 0.1s; margin-top: 6px;
+    }
+    .btn-primary:hover { transform: translateY(-2px); }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 3px 0 #15803D; }
+
+    .btn-secondary {
+      padding: 8px 14px; border-radius: 12px; border: 2px solid #CBD5E1;
+      background: #fff; color: #334155; font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .btn-secondary:hover { background: #F1F5F9; }
+
+    /* Victory / Round Over Modal */
+    .result-card {
+      width: min(860px, 94vw); background: rgba(255, 253, 245, 0.97);
+      border: 6px solid #fff; border-radius: 34px; padding: 28px 32px;
+      text-align: center; box-shadow: 0 16px 0 rgba(15,23,42,0.2), 0 28px 60px rgba(0,0,0,0.38);
+    }
+    .trophy-img {
+      width: 130px; height: 130px; border-radius: 28px; object-fit: cover;
+      border: 5px solid #FACC15; box-shadow: 0 8px 20px rgba(234,179,8,0.4);
+      margin-bottom: 10px;
+    }
+    .winner-banner {
+      font-size: 38px; font-weight: 900; margin-bottom: 6px;
+    }
+    .winner-banner.red { color: #DC2626; }
+    .winner-banner.blue { color: #2563EB; }
+    .awards-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin: 18px 0;
+    }
+    .award-tile {
+      background: #fff; border: 3px solid #FDE047; border-radius: 18px; padding: 12px;
+      box-shadow: 0 5px 0 rgba(234,179,8,0.22);
+    }
+    .award-title { font-size: 14px; font-weight: 900; color: #B45309; }
+    .award-player { font-size: 20px; font-weight: 900; margin: 4px 0; }
+    .award-detail { font-size: 13px; color: #64748B; font-weight: 700; }
+    .result-actions { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+    .result-actions button { width: auto; padding: 14px 28px; font-size: 19px; }
+  </style>
+</head>
+<body>
+  <div id="board-wrap"><canvas id="board-canvas"></canvas></div>
+
+  <!-- Top Broadcast HUD -->
+  <div class="hud-top" id="hud-top">
+    <div class="team-card red">
+      <div>
+        <div class="team-title">🔥 紅隊 RED</div>
+        <div class="team-stars" id="red-stars">☆ ☆</div>
+      </div>
+      <div style="text-align:right">
+        <div class="team-score-big" id="red-score">0</div>
+        <div class="team-sub" id="red-sub">🪙 0 · 🎁 0 · 🏁 0圈</div>
+      </div>
+    </div>
+
+    <div class="center-hud">
+      <div class="round-pill">
+        <span id="round-label">大廳準備中</span>
+        <span class="timer-badge" id="timer-badge">--</span>
+      </div>
+      <div class="host-toolbar">
+        <button class="mini-btn" id="btn-pause" onclick="hostPost('/api/host/pause')">⏸️ 暫停</button>
+        <button class="mini-btn" id="btn-skip" onclick="hostPost('/api/host/skip')">⏭️ 立即結算</button>
+        <button class="mini-btn" id="btn-bgm" onclick="toggleBgm()">🎵 音樂：關</button>
+        <button class="mini-btn" onclick="hostPost('/api/host/lobby')">⚙️ 回大廳</button>
+      </div>
+    </div>
+
+    <div class="team-card blue">
+      <div style="text-align:right">
+        <div class="team-title">💧 藍隊 BLUE</div>
+        <div class="team-stars" id="blue-stars">☆ ☆</div>
+      </div>
+      <div>
+        <div class="team-score-big" id="blue-score">0</div>
+        <div class="team-sub" id="blue-sub">🪙 0 · 🎁 0 · 🏁 0圈</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Action Ticker -->
+  <div class="ticker-bar hidden" id="ticker-bar">準備開始！</div>
+
+  <!-- Lobby Overlay -->
+  <div class="overlay" id="lobby-overlay">
+    <div class="lobby-shell">
+      <div class="lobby-header">
+        <div class="brand-title">☀️ 陽光派對大亂鬥</div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="series-badge" id="lobby-series-badge">三戰兩勝 · 紅 0 : 0 藍</div>
+          <button class="btn-secondary" onclick="hostPost('/api/host/reset')">🔄 重置戰績</button>
+        </div>
+      </div>
+
+      <!-- Left: QR + Players -->
+      <div>
+        <div class="qr-panel">
+          <div class="qr-box"><img id="qr-img" alt="掃碼加入遊戲" /></div>
+          <div style="flex:1">
+            <div style="font-size:18px;font-weight:900;color:#0284C7;">📱 手機掃碼加入！</div>
+            <div style="font-size:13px;color:#475569;font-weight:700;margin-top:2px;">不用下載 App，單手就能玩</div>
+            <div class="join-url" id="join-url">載入中...</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              <button class="btn-secondary" onclick="hostPost('/api/host/bots',{mode:'fill'})">🤖 補滿 5v5</button>
+              <button class="btn-secondary" onclick="hostPost('/api/host/bots',{mode:'clear'})">🧹 清除機器人</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rosters">
+          <div class="roster-col red">
+            <div class="roster-head"><span>🔥 紅隊</span><span id="red-count">0 人</span></div>
+            <div id="red-roster"></div>
+          </div>
+          <div class="roster-col blue">
+            <div class="roster-head"><span>💧 藍隊</span><span id="blue-count">0 人</span></div>
+            <div id="blue-roster"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Host Configurable Rules -->
+      <div class="settings-box">
+        <div class="setting-group">
+          <label>🗺️ 選擇本局地圖</label>
+          <div class="pill-row" id="opt-map">
+            <button class="opt-btn" data-val="island" onclick="setOpt('mapId','island')">🏝️ 陽光黃金島</button>
+            <button class="opt-btn" data-val="lava" onclick="setOpt('mapId','lava')">🌋 熔岩糖果廠</button>
+            <button class="opt-btn" data-val="ice" onclick="setOpt('mapId','ice')">❄️ 極地冰雪國</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label>🏆 自由選擇獲勝條件</label>
+          <div class="pill-row" id="opt-winMode">
+            <button class="opt-btn" data-val="party" onclick="setOpt('winMode','party')">🏆 綜合派對</button>
+            <button class="opt-btn" data-val="coins" onclick="setOpt('winMode','coins')">🪙 金幣大亨</button>
+            <button class="opt-btn" data-val="treasures" onclick="setOpt('winMode','treasures')">🎁 寶箱獵人</button>
+            <button class="opt-btn" data-val="distance" onclick="setOpt('winMode','distance')">🏃 走得最遠</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label>⏱️ 遊戲長度（回合數）</label>
+          <div class="pill-row" id="opt-maxRounds">
+            <button class="opt-btn" data-val="5" onclick="setOpt('maxRounds',5)">⚡ 快速 5回合 (~4分)</button>
+            <button class="opt-btn" data-val="8" onclick="setOpt('maxRounds',8)">☀️ 標準 8回合 (~7分)</button>
+            <button class="opt-btn" data-val="12" onclick="setOpt('maxRounds',12)">🔥 完整 12回合 (~11分)</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label>🎴 陷害技能難度（建議第1局先選新手暖身！）</label>
+          <div class="pill-row" id="opt-skillTier">
+            <button class="opt-btn" data-val="simple" onclick="setOpt('skillTier','simple')">🌱 新手暖身（3招基本）</button>
+            <button class="opt-btn" data-val="chaos" onclick="setOpt('skillTier','chaos')">🔥 全面開戰（7招大亂鬥）</button>
+          </div>
+        </div>
+
+        <div class="setting-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label>🍽️ 每回合思考秒數</label>
+            <div class="pill-row" id="opt-turnSeconds">
+              <button class="opt-btn" style="min-width:60px" data-val="15" onclick="setOpt('turnSeconds',15)">15秒</button>
+              <button class="opt-btn" style="min-width:60px" data-val="18" onclick="setOpt('turnSeconds',18)">18秒</button>
+              <button class="opt-btn" style="min-width:60px" data-val="25" onclick="setOpt('turnSeconds',25)">25秒</button>
+            </div>
+          </div>
+          <div>
+            <label>🥇 頒獎賽制</label>
+            <div class="pill-row" id="opt-bestOf">
+              <button class="opt-btn" style="min-width:60px" data-val="1" onclick="setOpt('bestOf',1)">1局勝</button>
+              <button class="opt-btn" style="min-width:60px" data-val="3" onclick="setOpt('bestOf',3)">3戰2勝</button>
+              <button class="opt-btn" style="min-width:60px" data-val="5" onclick="setOpt('bestOf',5)">5戰3勝</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="startMatch()">🚀 開始這局大亂鬥！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round Over / Series Champion Overlay -->
+  <div class="overlay hidden" id="result-overlay">
+    <div class="result-card">
+      <img src="/assets/trophy.jpg" class="trophy-img" alt="冠軍獎盃" />
+      <div class="winner-banner" id="result-title">紅隊獲勝！</div>
+      <div style="font-size:20px;font-weight:800;color:#475569;" id="result-subtitle"></div>
+      <div class="awards-grid" id="awards-grid"></div>
+      <div class="result-actions" id="result-actions"></div>
+    </div>
+  </div>
+
+  <script src="/js/sfx.js"></script>
+  <script src="/js/board.js"></script>
+  <script>
+    const board = new SunnyBoardRenderer(document.getElementById('board-canvas'));
+    let curState = null;
+    let lastPhase = null;
+    let lastRound = -1;
+    let localTimer = 0;
+    let tickerTimer = null;
+
+    async function hostPost(url, body = {}) {
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    }
+
+    function setOpt(key, val) {
+      window.partySFX.tick();
+      hostPost('/api/host/settings', { [key]: val });
+    }
+
+    function startMatch() {
+      window.partySFX.treasure();
+      hostPost('/api/host/start');
+    }
+
+    function toggleBgm() {
+      const on = window.partySFX.toggleBgm();
+      document.getElementById('btn-bgm').textContent = on ? '🎵 音樂：開' : '🎵 音樂：關';
+    }
+
+    function getJoinUrl(state) {
+      const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+      if (isLocal && state.lanIp && state.lanIp !== '127.0.0.1') {
+        return `http://${state.lanIp}:${state.port}/play`;
+      }
+      return `${window.location.origin}/play`;
+    }
+
+    function updateQR(url) {
+      const img = document.getElementById('qr-img');
+      if (img.dataset.url === url) return;
+      img.dataset.url = url;
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(url)}`;
+      document.getElementById('join-url').textContent = url;
+    }
+
+    function renderStars(wins, bestOf) {
+      const need = Math.floor(bestOf / 2) + 1;
+      let s = '';
+      for (let i = 0; i < need; i++) s += i < wins ? '⭐ ' : '☆ ';
+      return s.trim();
+    }
+
+    function highlightOpt(containerId, val) {
+      document.querySelectorAll(`#${containerId} .opt-btn`).forEach((b) => {
+        b.classList.toggle('active', String(b.dataset.val) === String(val));
+      });
+    }
+
+    function playTickerSequence(events) {
+      if (tickerTimer) clearTimeout(tickerTimer);
+      const bar = document.getElementById('ticker-bar');
+      if (!events || !events.length) {
+        bar.textContent = '✨ 本回合結算完成！';
+        bar.classList.remove('hidden');
+        return;
+      }
+      // Prioritize juicy events (sabotage, treasures, traps, laps)
+      const juicy = events.filter((e) => e.type !== 'move');
+      const list = juicy.length ? juicy : events;
+      bar.classList.remove('hidden');
+      let i = 0;
+      const step = () => {
+        if (i >= list.length) return;
+        bar.textContent = list[i].text;
+        i++;
+        if (i < list.length) {
+          tickerTimer = setTimeout(step, Math.max(700, Math.floor(5600 / list.length)));
+        }
+      };
+      step();
+    }
+
+    function applyState(state) {
+      curState = state;
+      localTimer = state.timeLeft;
+      board.setState(state);
+
+      // Update QR code
+      updateQR(getJoinUrl(state));
+
+      // Team HUD
+      const rs = state.teamStats.red;
+      const bs = state.teamStats.blue;
+      document.getElementById('red-score').textContent = rs.score;
+      document.getElementById('blue-score').textContent = bs.score;
+      document.getElementById('red-sub').textContent = `🪙 ${rs.coins} · 🎁 ${rs.treasures} · 🏁 ${rs.laps}圈`;
+      document.getElementById('blue-sub').textContent = `🪙 ${bs.coins} · 🎁 ${bs.treasures} · 🏁 ${bs.laps}圈`;
+      document.getElementById('red-stars').textContent = renderStars(state.seriesScore.red, state.settings.bestOf);
+      document.getElementById('blue-stars').textContent = renderStars(state.seriesScore.blue, state.settings.bestOf);
+
+      // Center HUD
+      const modeNames = { party: '綜合派對', coins: '金幣大亨', treasures: '寶箱獵人', distance: '走得最遠' };
+      const rLabel = state.phase === 'lobby'
+        ? `大廳 · ${modeNames[state.settings.winMode]}`
+        : `第 ${state.round} / ${state.settings.maxRounds} 回合 · ${modeNames[state.settings.winMode]}`;
+      document.getElementById('round-label').textContent = state.fever ? `🔥 ${rLabel}` : rLabel;
+      document.getElementById('btn-pause').textContent = state.paused ? '▶️ 繼續' : '⏸️ 暫停';
+
+      // Lobby visibility & rosters
+      const lobbyEl = document.getElementById('lobby-overlay');
+      const resultEl = document.getElementById('result-overlay');
+      lobbyEl.classList.toggle('hidden', state.phase !== 'lobby');
+      resultEl.classList.toggle('hidden', !['round_over', 'series_over'].includes(state.phase));
+
+      if (state.phase === 'lobby') {
+        const boLabel = state.settings.bestOf === 1 ? '一局定勝負' : `${state.settings.bestOf}戰${Math.floor(state.settings.bestOf/2)+1}勝`;
+        document.getElementById('lobby-series-badge').textContent =
+          `${boLabel} · 紅 ${state.seriesScore.red} : ${state.seriesScore.blue} 藍`;
+        highlightOpt('opt-map', state.settings.mapId);
+        highlightOpt('opt-winMode', state.settings.winMode);
+        highlightOpt('opt-maxRounds', state.settings.maxRounds);
+        highlightOpt('opt-skillTier', state.settings.skillTier);
+        highlightOpt('opt-turnSeconds', state.settings.turnSeconds);
+        highlightOpt('opt-bestOf', state.settings.bestOf);
+
+        const reds = state.players.filter((p) => p.team === 'red');
+        const blues = state.players.filter((p) => p.team === 'blue');
+        document.getElementById('red-count').textContent = `${reds.length} 人`;
+        document.getElementById('blue-count').textContent = `${blues.length} 人`;
+        const renderRoster = (list) => list.map((p) => `
+          <div class="player-chip">
+            <span>${p.avatar.emoji} ${p.name} ${p.isBot ? '<span class="bot-tag">AI</span>' : ''}</span>
+            <button class="kick-x" onclick="hostPost('/api/leave',{playerId:'${p.id}'})">✕</button>
+          </div>
+        `).join('') || '<div style="color:#94A3B8;font-size:13px;padding:8px;">等待玩家掃碼加入...</div>';
+        document.getElementById('red-roster').innerHTML = renderRoster(reds);
+        document.getElementById('blue-roster').innerHTML = renderRoster(blues);
+        document.getElementById('ticker-bar').classList.add('hidden');
+      }
+
+      // Phase transition animations
+      if (state.phase === 'planning') {
+        const humans = state.players.filter((p) => !p.isBot);
+        const readyCnt = humans.filter((p) => p.ready).length;
+        const bar = document.getElementById('ticker-bar');
+        bar.classList.remove('hidden');
+        bar.textContent = humans.length
+          ? `📱 請在手機選擇步數與陷害技能！已完成：${readyCnt} / ${humans.length} 人`
+          : `🤖 AI 示範模式進行中（可按「立即結算」加速）`;
+      } else if (state.phase === 'resolving' && (lastPhase !== 'resolving' || lastRound !== state.round)) {
+        board.playTurnEvents(state.turnEvents);
+        playTickerSequence(state.turnEvents);
+      } else if (['round_over', 'series_over'].includes(state.phase) && lastPhase !== state.phase) {
+        renderResultModal(state);
+        board.spawnConfetti(90);
+        window.partySFX.victory();
+      }
+
+      lastPhase = state.phase;
+      lastRound = state.round;
+    }
+
+    function renderResultModal(state) {
+      const sum = state.lastMatchSummary;
+      if (!sum) return;
+      const isSeries = state.phase === 'series_over';
+      const wTeam = isSeries ? sum.seriesWinner : sum.winner;
+      const wName = wTeam === 'red' ? '🔥 紅隊' : '💧 藍隊';
+      const titleEl = document.getElementById('result-title');
+      titleEl.className = `winner-banner ${wTeam}`;
+      titleEl.textContent = isSeries
+        ? `🎉 恭喜 ${wName} 贏得總冠軍！快來領獎品！`
+        : `🏆 ${wName} 拿下第 ${sum.matchNumber} 局勝利！`;
+
+      document.getElementById('result-subtitle').textContent =
+        `本局比數 紅 ${sum.stats.red.score} : ${sum.stats.blue.score} 藍 ｜ 總戰績 紅 ${state.seriesScore.red} : ${state.seriesScore.blue} 藍`;
+
+      document.getElementById('awards-grid').innerHTML = (sum.awards || []).map((a) => `
+        <div class="award-tile">
+          <div class="award-title">${a.title}</div>
+          <div class="award-player">${a.avatar} ${a.player}</div>
+          <div class="award-detail">${a.detail}</div>
+        </div>
+      `).join('');
+
+      const actionsEl = document.getElementById('result-actions');
+      if (isSeries) {
+        actionsEl.innerHTML = `
+          <button class="btn-primary" onclick="hostPost('/api/host/reset')">🔄 開啟全新賽季</button>
+        `;
+      } else {
+        actionsEl.innerHTML = `
+          <button class="btn-secondary" style="font-size:18px;padding:14px 22px;" onclick="hostPost('/api/host/lobby')">⚙️ 調整下局規則／換地圖</button>
+          <button class="btn-primary" onclick="startMatch()">🚀 直接開下一局！</button>
+        `;
+      }
+    }
+
+    // Smooth countdown display on host
+    setInterval(() => {
+      if (!curState) return;
+      const badge = document.getElementById('timer-badge');
+      if (curState.phase === 'lobby') {
+        badge.className = 'timer-badge';
+        badge.textContent = `${curState.players.length}人`;
+        return;
+      }
+      if (curState.paused) {
+        badge.className = 'timer-badge paused';
+        badge.textContent = '暫停';
+        return;
+      }
+      if (localTimer > 0) localTimer = Math.max(0, localTimer - 0.2);
+      const sec = Math.ceil(localTimer);
+      badge.className = `timer-badge ${curState.phase === 'resolving' ? 'resolving' : ''}`;
+      badge.textContent = curState.phase === 'resolving' ? '演出中' : `${sec}s`;
+      if (curState.phase === 'planning' && sec <= 3 && sec > 0 && Math.abs(localTimer - sec) < 0.22) {
+        window.partySFX.tick(true);
+      }
+    }, 200);
+
+    // Connect SSE stream
+    function connectSSE() {
+      const es = new EventSource('/events');
+      es.onmessage = (e) => {
+        try { applyState(JSON.parse(e.data)); } catch (_) {}
+      };
+      es.onerror = () => {
+        es.close();
+        setTimeout(connectSSE, 1500);
+      };
+    }
+    connectSSE();
+  </script>
+</body>
+</html>

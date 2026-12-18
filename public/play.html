@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>📱 陽光派對大亂鬥 — 手機遙控器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --red: #EF4444;
+      --blue: #3B82F6;
+      --gold: #FACC15;
+      --green: #22C55E;
+      --ink: #1E293B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      min-height: 100%;
+      font-family: 'Nunito', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background: linear-gradient(180deg, #38BDF8 0%, #0EA5E9 45%, #0284C7 100%);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+    .app {
+      max-width: 480px; margin: 0 auto; min-height: 100dvh;
+      padding: 14px 14px 26px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .card {
+      background: rgba(255, 253, 245, 0.96);
+      border: 4px solid #fff; border-radius: 26px; padding: 16px;
+      box-shadow: 0 8px 0 rgba(15,23,42,0.18), 0 14px 28px rgba(15,23,42,0.2);
+    }
+    .hidden { display: none !important; }
+
+    /* Join Screen */
+    .logo-head {
+      text-align: center; color: #fff; margin: 4px 0;
+      text-shadow: 0 3px 0 rgba(3,105,161,0.65);
+    }
+    .logo-head h1 { font-size: 28px; font-weight: 900; }
+    .logo-head p { font-size: 14px; font-weight: 800; opacity: 0.95; }
+
+    .field-label { font-size: 14px; font-weight: 900; color: #475569; margin: 10px 0 6px; display: block; }
+    .name-input {
+      width: 100%; padding: 14px 16px; font-size: 20px; font-weight: 900;
+      border: 3px solid #CBD5E1; border-radius: 16px; outline: none; background: #fff;
+    }
+    .name-input:focus { border-color: #38BDF8; }
+
+    .team-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .team-btn {
+      padding: 14px; border-radius: 18px; border: 3.5px solid #E2E8F0;
+      font-size: 18px; font-weight: 900; cursor: pointer; background: #fff;
+      transition: transform 0.1s;
+    }
+    .team-btn.red.active { background: #FEE2E2; border-color: #EF4444; color: #B91C1C; box-shadow: 0 4px 0 #EF4444; }
+    .team-btn.blue.active { background: #DBEAFE; border-color: #3B82F6; color: #1D4ED8; box-shadow: 0 4px 0 #3B82F6; }
+
+    .avatar-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .av-btn {
+      aspect-ratio: 1; border-radius: 16px; border: 3px solid #E2E8F0; background: #fff;
+      font-size: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .av-btn.active { background: #FEF08A; border-color: #F59E0B; box-shadow: 0 4px 0 #D97706; transform: scale(1.06); }
+
+    .big-cta {
+      width: 100%; padding: 16px; border-radius: 20px; border: 4px solid #fff;
+      background: linear-gradient(180deg, #4ADE80, #16A34A);
+      color: #fff; font-size: 22px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 6px 0 #15803D, 0 10px 20px rgba(22,163,74,0.3);
+      margin-top: 14px;
+    }
+    .big-cta:active { transform: translateY(3px); box-shadow: 0 3px 0 #15803D; }
+    .big-cta.locked { background: linear-gradient(180deg, #94A3B8, #64748B); box-shadow: 0 5px 0 #475569; }
+
+    /* Player Header */
+    .p-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-radius: 22px; color: #fff; border: 3.5px solid #fff;
+      box-shadow: 0 6px 0 rgba(15,23,42,0.2);
+    }
+    .p-header.red { background: linear-gradient(135deg, #FF5F5F, #DC2626); }
+    .p-header.blue { background: linear-gradient(135deg, #60A5FA, #2563EB); }
+    .p-id { display: flex; align-items: center; gap: 10px; }
+    .p-av {
+      width: 48px; height: 48px; border-radius: 50%; background: #FFFDF5;
+      display: flex; align-items: center; justify-content: center; font-size: 28px;
+      border: 3px solid #fff;
+    }
+    .p-stats { font-size: 13px; font-weight: 800; opacity: 0.95; }
+    .timer-pill {
+      background: #FEF08A; color: #78350F; font-weight: 900; font-size: 20px;
+      padding: 6px 14px; border-radius: 999px; border: 2.5px solid #fff;
+    }
+
+    /* Move Cards */
+    .move-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .move-card {
+      padding: 14px 6px; border-radius: 18px; border: 3.5px solid #E2E8F0;
+      background: #fff; text-align: center; cursor: pointer; transition: all 0.1s;
+    }
+    .move-card .mv-num { font-size: 28px; font-weight: 900; color: #0284C7; }
+    .move-card .mv-lbl { font-size: 13px; font-weight: 900; color: #475569; margin-top: 2px; }
+    .move-card.active {
+      background: linear-gradient(180deg, #FEF08A, #FDE047);
+      border-color: #F59E0B; box-shadow: 0 5px 0 #D97706; transform: translateY(-2px);
+    }
+
+    /* Skill Cards */
+    .skill-list { display: flex; flex-direction: column; gap: 8px; }
+    .skill-card {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-radius: 18px; border: 3px solid #E2E8F0;
+      background: #fff; cursor: pointer; text-align: left;
+    }
+    .skill-card.active {
+      background: #F5F3FF; border-color: #8B5CF6; box-shadow: 0 4px 0 #6D28D9;
+    }
+    .skill-emoji { font-size: 30px; flex-shrink: 0; }
+    .skill-name { font-size: 16px; font-weight: 900; color: #1E293B; }
+    .skill-desc { font-size: 12.5px; font-weight: 700; color: #64748B; }
+
+    /* Target Enemy Picker */
+    .target-box {
+      margin-top: 10px; padding: 10px; border-radius: 16px;
+      background: #FFF1F2; border: 2.5px dashed #FDA4AF;
+    }
+    .target-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .target-btn {
+      flex: 1; min-width: 45%; padding: 10px; border-radius: 14px;
+      border: 2.5px solid #E2E8F0; background: #fff; font-weight: 800; font-size: 14px;
+      cursor: pointer; text-align: left;
+    }
+    .target-btn.active { border-color: #EF4444; background: #FEE2E2; color: #B91C1C; box-shadow: 0 3px 0 #DC2626; }
+
+    /* Status Banners */
+    .watch-screen {
+      text-align: center; padding: 28px 16px;
+    }
+    .watch-emoji { font-size: 58px; margin-bottom: 10px; }
+    .watch-title { font-size: 24px; font-weight: 900; color: #0284C7; margin-bottom: 6px; }
+    .watch-sub { font-size: 15px; font-weight: 800; color: #64748B; }
+
+    /* Interactive Ice Freeze Overlay */
+    #ice-overlay {
+      position: fixed; inset: 0; z-index: 99;
+      background: rgba(125, 211, 252, 0.82); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; color: #0C4A6E;
+      border: 12px solid rgba(255,255,255,0.75);
+    }
+    .ice-btn {
+      margin-top: 20px; padding: 22px 38px; border-radius: 28px;
+      border: 5px solid #fff; background: linear-gradient(180deg, #E0F2FE, #7DD3FC);
+      font-size: 28px; font-weight: 900; color: #0369A1;
+      box-shadow: 0 8px 0 #0284C7; cursor: pointer;
+    }
+    .ice-btn:active { transform: scale(0.94); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 1. Join Screen -->
+    <div id="view-join">
+      <div class="logo-head">
+        <h1>☀️ 陽光派對大亂鬥</h1>
+        <p>單手也能玩！選好隊伍準備陷害對手 😈</p>
+      </div>
+      <div class="card">
+        <label class="field-label">✏️ 你的暱稱</label>
+        <input id="inp-name" class="name-input" maxlength="10" placeholder="輸入名字（例如：小明）" />
+
+        <label class="field-label">⚔️ 選擇陣營</label>
+        <div class="team-pick">
+          <button class="team-btn red active" id="pick-red" onclick="pickTeam('red')">🔥 紅隊 RED</button>
+          <button class="team-btn blue" id="pick-blue" onclick="pickTeam('blue')">💧 藍隊 BLUE</button>
+        </div>
+
+        <label class="field-label">🦊 選擇你的派對角色</label>
+        <div class="avatar-grid" id="avatar-grid"></div>
+
+        <button class="big-cta" onclick="joinGame()">🎮 加入派對！</button>
+      </div>
+    </div>
+
+    <!-- 2. Connected View -->
+    <div id="view-main" class="hidden">
+      <div class="p-header red" id="p-header">
+        <div class="p-id">
+          <div class="p-av" id="p-av">🦊</div>
+          <div>
+            <div style="font-size:18px;font-weight:900;" id="p-name">玩家</div>
+            <div class="p-stats" id="p-stats">🪙 20 · 🎁 0 · 🏁 0圈</div>
+          </div>
+        </div>
+        <div class="timer-pill" id="p-timer">--</div>
+      </div>
+
+      <!-- Lobby Waiting -->
+      <div class="card watch-screen hidden" id="sub-lobby">
+        <div class="watch-emoji">🎉</div>
+        <div class="watch-title">已成功加入房間！</div>
+        <div class="watch-sub" id="lobby-info">等待主持人按下開始，請先看大螢幕！</div>
+        <div style="margin-top:16px; display:flex; gap:10px; justify-content:center;">
+          <button class="team-btn red" style="padding:10px 16px;font-size:15px;" onclick="switchTeam('red')">換去紅隊 🔥</button>
+          <button class="team-btn blue" style="padding:10px 16px;font-size:15px;" onclick="switchTeam('blue')">換去藍隊 💧</button>
+        </div>
+      </div>
+
+      <!-- Planning Controller -->
+      <div class="card hidden" id="sub-planning">
+        <div id="fever-note" class="hidden" style="background:#FEF08A;color:#B91C1C;text-align:center;font-weight:900;padding:6px;border-radius:12px;margin-bottom:10px;">
+          🔥 FEVER TIME！金幣與寶箱獎勵 ×2 🔥
+        </div>
+
+        <div class="field-label" style="margin-top:0;">1️⃣ 選擇本回合移動步數</div>
+        <div class="move-grid" id="move-grid"></div>
+
+        <div class="field-label" style="margin-top:14px;">2️⃣ 使用陷害／輔助技能（可選一張）</div>
+        <div class="skill-list" id="skill-list"></div>
+
+        <div class="target-box hidden" id="target-box">
+          <div style="font-size:14px;font-weight:900;color:#BE123C;">🎯 選擇要陷害哪一位敵人？</div>
+          <div class="target-grid" id="target-grid"></div>
+        </div>
+
+        <button class="big-cta" id="btn-submit" onclick="submitAction()">✅ 鎖定指令！</button>
+      </div>
+
+      <!-- Waiting / Resolving / Round Over -->
+      <div class="card watch-screen hidden" id="sub-watch">
+        <div class="watch-emoji" id="watch-emoji">👀</div>
+        <div class="watch-title" id="watch-title">請看大螢幕！</div>
+        <div class="watch-sub" id="watch-sub">正在演出本回合技能與移動...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Ice Break Minigame Overlay -->
+  <div id="ice-overlay" class="hidden">
+    <div style="font-size:64px;">🥶🧊</div>
+    <h2 style="font-size:28px;font-weight:900;margin-top:8px;">你被敵人冰凍了！</h2>
+    <p style="font-size:16px;font-weight:800;margin-top:4px;">狂點下方按鈕敲碎冰塊！</p>
+    <button class="ice-btn" id="ice-tap-btn" onclick="tapIce()">🔨 敲碎冰塊 (<span id="ice-left">5</span>)</button>
+  </div>
+
+  <script>
+    const AVATARS = [
+      {id:'fox',emoji:'🦊'},{id:'cat',emoji:'🐱'},{id:'shiba',emoji:'🐶'},{id:'panda',emoji:'🐼'},{id:'bunny',emoji:'🐰'},
+      {id:'frog',emoji:'🐸'},{id:'penguin',emoji:'🐧'},{id:'bear',emoji:'🐻'},{id:'lion',emoji:'🦁'},{id:'hamster',emoji:'🐹'}
+    ];
+
+    let playerId = localStorage.getItem('sunny_pid') || null;
+    let chosenTeam = 'red';
+    let chosenAvatar = 'fox';
+    let curState = null;
+    let selectedMoveIdx = 0;
+    let selectedSkillId = null;
+    let selectedTargetId = null;
+    let lastRoundRendered = -1;
+    let iceTapsNeeded = 5;
+    let localTimer = 0;
+
+    // Render avatar picker
+    document.getElementById('avatar-grid').innerHTML = AVATARS.map((a) => `
+      <button class="av-btn ${a.id === chosenAvatar ? 'active' : ''}" data-id="${a.id}" onclick="pickAvatar('${a.id}')">${a.emoji}</button>
+    `).join('');
+
+    function pickTeam(t) {
+      chosenTeam = t;
+      document.getElementById('pick-red').classList.toggle('active', t === 'red');
+      document.getElementById('pick-blue').classList.toggle('active', t === 'blue');
+    }
+
+    function pickAvatar(id) {
+      chosenAvatar = id;
+      document.querySelectorAll('.av-btn').forEach((b) => b.classList.toggle('active', b.dataset.id === id));
+    }
+
+    async function apiPost(url, body) {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      return r.json();
+    }
+
+    async function joinGame() {
+      const name = document.getElementById('inp-name').value.trim() || '派對玩家';
+      const res = await apiPost('/api/join', { name, team: chosenTeam, avatarId: chosenAvatar });
+      if (res.ok && res.player) {
+        playerId = res.player.id;
+        localStorage.setItem('sunny_pid', playerId);
+        if (curState) applyState(curState);
+      }
+    }
+
+    async function switchTeam(t) {
+      if (!playerId) return;
+      await apiPost('/api/profile', { playerId, team: t });
+    }
+
+    function selectMove(idx) {
+      selectedMoveIdx = idx;
+      renderPlanningControls();
+    }
+
+    function toggleSkill(sid) {
+      selectedSkillId = selectedSkillId === sid ? null : sid;
+      if (selectedSkillId && curState) {
+        const sk = curState.skillsCatalog[selectedSkillId];
+        if (sk && sk.targetType === 'enemy') {
+          const me = curState.players.find((p) => p.id === playerId);
+          const enemies = curState.players.filter((p) => p.team !== me.team);
+          if (enemies.length && !enemies.some((e) => e.id === selectedTargetId)) {
+            selectedTargetId = enemies[0].id;
+          }
+        }
+      }
+      renderPlanningControls();
+    }
+
+    function selectTarget(tid) {
+      selectedTargetId = tid;
+      renderPlanningControls();
+    }
+
+    async function submitAction() {
+      if (!playerId || !curState) return;
+      if (navigator.vibrate) navigator.vibrate(35);
+      await apiPost('/api/action', {
+        playerId,
+        moveIdx: selectedMoveIdx,
+        skillId: selectedSkillId,
+        targetId: selectedTargetId,
+      });
+    }
+
+    async function tapIce() {
+      if (navigator.vibrate) navigator.vibrate(25);
+      iceTapsNeeded--;
+      document.getElementById('ice-left').textContent = Math.max(0, iceTapsNeeded);
+      if (iceTapsNeeded <= 0) {
+        document.getElementById('ice-overlay').classList.add('hidden');
+        await apiPost('/api/unfreeze', { playerId });
+      }
+    }
+
+    function renderPlanningControls() {
+      if (!curState || !playerId) return;
+      const me = curState.players.find((p) => p.id === playerId);
+      if (!me) return;
+
+      // Move cards
+      document.getElementById('move-grid').innerHTML = me.moveCards.map((c, idx) => `
+        <button class="move-card ${selectedMoveIdx === idx ? 'active' : ''}" onclick="selectMove(${idx})">
+          <div class="mv-num">${c.isDice ? '🎲' : c.value}</div>
+          <div class="mv-lbl">${c.label}</div>
+        </button>
+      `).join('');
+
+      // Skills
+      const skEl = document.getElementById('skill-list');
+      if (!me.skills.length) {
+        skEl.innerHTML = '<div style="text-align:center;color:#94A3B8;font-weight:800;padding:10px;">目前沒有技能卡（踩🎴道具格可獲得！）</div>';
+      } else {
+        // Deduplicate display while keeping first instance selectable
+        const shown = [];
+        me.skills.forEach((sid) => {
+          const sk = curState.skillsCatalog[sid];
+          if (sk && !shown.includes(sid)) shown.push(sid);
+        });
+        skEl.innerHTML = shown.map((sid) => {
+          const sk = curState.skillsCatalog[sid];
+          const count = me.skills.filter((x) => x === sid).length;
+          return `
+            <button class="skill-card ${selectedSkillId === sid ? 'active' : ''}" onclick="toggleSkill('${sid}')">
+              <div class="skill-emoji">${sk.emoji}</div>
+              <div style="flex:1">
+                <div class="skill-name">${sk.name} ${count > 1 ? `×${count}` : ''}</div>
+                <div class="skill-desc">${sk.desc}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // Enemy target selector
+      const tBox = document.getElementById('target-box');
+      const sk = selectedSkillId ? curState.skillsCatalog[selectedSkillId] : null;
+      if (sk && sk.targetType === 'enemy') {
+        const enemies = curState.players.filter((p) => p.team !== me.team);
+        tBox.classList.remove('hidden');
+        document.getElementById('target-grid').innerHTML = enemies.map((e) => `
+          <button class="target-btn ${selectedTargetId === e.id ? 'active' : ''}" onclick="selectTarget('${e.id}')">
+            ${e.avatar.emoji} ${e.name}<br/>
+            <span style="font-size:12px;color:#64748B;">🪙${e.coins} · 🎁${e.treasures}</span>
+          </button>
+        `).join('');
+      } else {
+        tBox.classList.add('hidden');
+      }
+    }
+
+    function applyState(state) {
+      curState = state;
+      localTimer = state.timeLeft;
+      const me = playerId ? state.players.find((p) => p.id === playerId) : null;
+
+      if (!me) {
+        document.getElementById('view-join').classList.remove('hidden');
+        document.getElementById('view-main').classList.add('hidden');
+        document.getElementById('ice-overlay').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('view-join').classList.add('hidden');
+      document.getElementById('view-main').classList.remove('hidden');
+
+      // Header
+      const hdr = document.getElementById('p-header');
+      hdr.className = `p-header ${me.team}`;
+      document.getElementById('p-av').textContent = me.avatar.emoji;
+      document.getElementById('p-name').textContent = `${me.name}（${me.team === 'red' ? '紅隊' : '藍隊'}）`;
+      document.getElementById('p-stats').textContent = `🪙 ${me.coins} · 🎁 ${me.treasures} · 🏁 ${me.laps}圈`;
+
+      // Ice Freeze overlay
+      const iceEl = document.getElementById('ice-overlay');
+      if (me.frozen && state.phase === 'planning') {
+        if (iceEl.classList.contains('hidden')) {
+          iceTapsNeeded = 5;
+          document.getElementById('ice-left').textContent = '5';
+          iceEl.classList.remove('hidden');
+        }
+      } else {
+        iceEl.classList.add('hidden');
+      }
+
+      // Subviews
+      const subLobby = document.getElementById('sub-lobby');
+      const subPlan = document.getElementById('sub-planning');
+      const subWatch = document.getElementById('sub-watch');
+      subLobby.classList.add('hidden');
+      subPlan.classList.add('hidden');
+      subWatch.classList.add('hidden');
+
+      if (state.phase === 'lobby') {
+        subLobby.classList.remove('hidden');
+        const modeNames = { party: '綜合派對', coins: '金幣大亨', treasures: '寶箱獵人', distance: '走得最遠' };
+        document.getElementById('lobby-info').textContent =
+          `目前地圖：${state.map.emoji}${state.map.name}｜目標：${modeNames[state.settings.winMode]}｜共 ${state.settings.maxRounds} 回合`;
+      } else if (state.phase === 'planning' && !me.ready) {
+        if (lastRoundRendered !== state.round) {
+          selectedMoveIdx = 0;
+          selectedSkillId = null;
+          selectedTargetId = null;
+          lastRoundRendered = state.round;
+        }
+        document.getElementById('fever-note').classList.toggle('hidden', !state.fever);
+        subPlan.classList.remove('hidden');
+        renderPlanningControls();
+      } else if (state.phase === 'planning' && me.ready) {
+        subWatch.classList.remove('hidden');
+        document.getElementById('watch-emoji').textContent = '✅';
+        document.getElementById('watch-title').textContent = '指令已鎖定！';
+        document.getElementById('watch-sub').textContent = '等待其他玩家送出，準備看大螢幕！';
+      } else if (state.phase === 'resolving') {
+        subWatch.classList.remove('hidden');
+        document.getElementById('watch-emoji').textContent = '🎬';
+        document.getElementById('watch-title').textContent = '快看大螢幕！';
+        document.getElementById('watch-sub').textContent = '技能發動＆角色移動演出中！';
+      } else {
+        subWatch.classList.remove('hidden');
+        const w = state.lastMatchSummary?.winner;
+        const iWon = w === me.team;
+        document.getElementById('watch-emoji').textContent = iWon ? '🏆' : '💪';
+        document.getElementById('watch-title').textContent = iWon ? '你們隊贏了這局！' : '差一點點！下局反攻！';
+        document.getElementById('watch-sub').textContent =
+          `目前總戰績 紅 ${state.seriesScore.red} : ${state.seriesScore.blue} 藍 · 請看大螢幕頒獎！`;
+      }
+    }
+
+    setInterval(() => {
+      if (!curState) return;
+      const el = document.getElementById('p-timer');
+      if (curState.phase === 'lobby') { el.textContent = '大廳'; return; }
+      if (curState.paused) { el.textContent = '暫停'; return; }
+      if (localTimer > 0) localTimer = Math.max(0, localTimer - 0.25);
+      el.textContent = curState.phase === 'resolving' ? '演出' : `${Math.ceil(localTimer)}s`;
+    }, 250);
+
+    function connectSSE() {
+      const es = new EventSource('/events');
+      es.onmessage = (e) => {
+        try { applyState(JSON.parse(e.data)); } catch (_) {}
+      };
+      es.onerror = () => {
+        es.close();
+        setTimeout(connectSSE, 1500);
+      };
+    }
+    connectSSE();
+  </script>
+</body>
+</html>
