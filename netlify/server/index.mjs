@@ -898,6 +898,9 @@ const room = new GameRoom();
 const subscribers = new Set();
 const enc = new TextEncoder();
 const ttsCache = new Map(); // cacheKey -> Uint8Array WAV buffer
+let ttsWindowStart = Date.now();
+let ttsWindowCount = 0;
+const TTS_MAX_PER_MINUTE = 12;
 
 function pcm24kToWav(pcmBuf) {
   const sampleRate = 24000;
@@ -927,7 +930,7 @@ async function synthesizeGeminiTaiwanTTS(text, voiceName = "Kore") {
   const apiKey = process.env.USER_GEMINI_TTS_KEY || process.env.GEMINI_TTS_KEY;
   if (!apiKey) return null;
 
-  const cleanText = String(text || "").trim().slice(0, 140);
+  const cleanText = String(text || "").trim().slice(0, 90);
   if (!cleanText) return null;
   const cacheKey = `${voiceName}:${cleanText}`;
   if (ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
@@ -1035,16 +1038,49 @@ export default async function handler(req) {
   }
 
   if (req.method === "POST" && path === "/api/tts") {
+    // 1. Strict Same-Origin / Referer Check
+    const origin = req.headers.get("origin") || "";
+    const referer = req.headers.get("referer") || "";
+    const host = req.headers.get("host") || "";
+    const allowedOrigin =
+      (host && (origin.includes(host) || referer.includes(host))) ||
+      origin.includes("localhost") ||
+      origin.includes("127.0.0.1");
+    if (!allowedOrigin) {
+      return jsonResp({ ok: false, error: "Forbidden origin" }, 403);
+    }
+
     let body = {};
     try { body = await req.json(); } catch {}
+
+    // 2. Room Session Code Check (only active Host screen knows current roomCode)
+    if (!body.roomCode || String(body.roomCode) !== String(room.roomCode)) {
+      return jsonResp({ ok: false, error: "Invalid room token" }, 403);
+    }
+
+    // 3. Strict Per-Minute Rate Limiter (uncached calls capped at 12/min)
+    const cleanCheck = String(body.text || "").trim().slice(0, 90);
+    const voiceCheck = body.voice === "Puck" ? "Puck" : "Kore";
+    if (!ttsCache.has(`${voiceCheck}:${cleanCheck}`)) {
+      const nowMs = Date.now();
+      if (nowMs - ttsWindowStart > 60000) {
+        ttsWindowStart = nowMs;
+        ttsWindowCount = 0;
+      }
+      if (ttsWindowCount >= TTS_MAX_PER_MINUTE) {
+        return jsonResp({ ok: false, error: "Rate limit exceeded" }, 429);
+      }
+      ttsWindowCount++;
+    }
+
     try {
-      const wav = await synthesizeGeminiTaiwanTTS(body.text, body.voice);
+      const wav = await synthesizeGeminiTaiwanTTS(cleanCheck, voiceCheck);
       if (!wav) return jsonResp({ ok: false, error: "TTS unavailable" }, 503);
       return new Response(wav, {
         status: 200,
         headers: {
           "content-type": "audio/wav",
-          "cache-control": "public, max-age=3600",
+          "cache-control": "private, max-age=3600",
         },
       });
     } catch (e) {

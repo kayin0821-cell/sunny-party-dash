@@ -10,6 +10,7 @@ class PartySFX {
     this.bgmOn = false;
     this.voiceOn = false;
     this.geminiTtsAvailable = false;
+    this.roomCode = null;
     this.geminiVoices = [
       { id: 'Kore', label: 'AI台灣女主持' },
       { id: 'Puck', label: 'AI台灣男主持' },
@@ -33,6 +34,7 @@ class PartySFX {
       this.geminiTtsAvailable = Boolean(d && d.geminiTts);
     } catch (_) {
       this.geminiTtsAvailable = false;
+    this.roomCode = null;
     }
   }
 
@@ -456,7 +458,7 @@ class PartySFX {
         const resp = await fetch('/api/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: spoken, voice: gv.id }),
+          body: JSON.stringify({ text: spoken, voice: gv.id, roomCode: this.roomCode }),
         });
         if (resp.ok && seq === this.ttsSeq) {
           const blob = await resp.blob();

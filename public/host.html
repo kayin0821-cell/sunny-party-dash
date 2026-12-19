@@ -497,6 +497,7 @@
 
     function applyState(state) {
       curState = state;
+      if (window.partySFX) window.partySFX.roomCode = state.roomCode;
       localTimer = state.timeLeft;
       board.setState(state);
       updateQR(getJoinUrl(state));
