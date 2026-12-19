@@ -211,7 +211,7 @@ class PartyHandler(BaseHTTPRequestHandler):
             with room_lock:
                 rolled = room.submit_action(
                     body.get("playerId"),
-                    0,
+                    body.get("routePref", "shortcut"),
                     body.get("skillId"),
                     body.get("targetId"),
                 )

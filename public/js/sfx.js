@@ -1,4 +1,4 @@
-// Sunny Mario Party Web Audio SFX & Upbeat BGM Engine (Zero external files)
+// Sunny Mario Party 2.0 Web Audio SFX & Upbeat BGM Engine
 class PartySFX {
   constructor() {
     this.ctx = null;
@@ -38,18 +38,26 @@ class PartySFX {
     osc.stop(t0 + dur + 0.02);
   }
 
+  dice() {
+    [420, 560, 740, 920].forEach((f, i) => this.tone(f, 0.05, 'square', 0.07, i * 0.045));
+  }
+
   coin() {
     this.tone(988, 0.09, 'square', 0.08, 0);
     this.tone(1319, 0.22, 'square', 0.08, 0.08);
   }
 
   jump() {
-    this.tone(330, 0.12, 'sine', 0.14, 0, 660);
+    this.tone(340, 0.1, 'sine', 0.11, 0, 640);
+  }
+
+  stomp() {
+    this.tone(480, 0.14, 'sawtooth', 0.16, 0, 110);
+    this.tone(220, 0.18, 'triangle', 0.16, 0.08, 90);
   }
 
   treasure() {
-    const notes = [523, 659, 784, 1047];
-    notes.forEach((n, i) => this.tone(n, 0.18, 'triangle', 0.15, i * 0.07));
+    [523, 659, 784, 1047].forEach((n, i) => this.tone(n, 0.18, 'triangle', 0.15, i * 0.07));
   }
 
   bomb() {
@@ -57,7 +65,6 @@ class PartySFX {
     const ctx = this.ensure();
     if (!ctx) return;
     this.tone(160, 0.35, 'sawtooth', 0.2, 0, 42);
-    // Short white noise burst
     const buf = ctx.createBuffer(1, ctx.sampleRate * 0.28, ctx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
@@ -86,6 +93,11 @@ class PartySFX {
     this.tone(880, 0.14, 'triangle', 0.14, 0.1, 520);
   }
 
+  alert() {
+    this.tone(587, 0.12, 'square', 0.11, 0);
+    this.tone(880, 0.24, 'square', 0.12, 0.13);
+  }
+
   tick(urgent = false) {
     this.tone(urgent ? 880 : 660, 0.07, 'sine', urgent ? 0.12 : 0.07);
   }
@@ -109,7 +121,6 @@ class PartySFX {
     }
     if (this.bgmOn && !this.muted) {
       this.ensure();
-      // Cheerful sunny C-major bouncy melody
       const melody = [
         523, 659, 784, 659, 880, 784, 659, 587,
         523, 587, 659, 784, 659, 0, 587, 0,

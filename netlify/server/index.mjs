@@ -5,16 +5,16 @@ export const config = {
 };
 
 const AVATARS = [
-  { id: "fox", emoji: "🦊", name: "陽光狐", color: "#FF8C42" },
-  { id: "cat", emoji: "🐱", name: "橘貓咪", color: "#FFB703" },
-  { id: "shiba", emoji: "🐶", name: "柴柴犬", color: "#E09F3E" },
-  { id: "panda", emoji: "🐼", name: "功夫熊貓", color: "#64748B" },
-  { id: "bunny", emoji: "🐰", name: "跳跳兔", color: "#FB7185" },
-  { id: "frog", emoji: "🐸", name: "大眼蛙", color: "#22C55E" },
-  { id: "penguin", emoji: "🐧", name: "冰企鵝", color: "#38BDF8" },
-  { id: "bear", emoji: "🐻", name: "蜂蜜熊", color: "#A16207" },
-  { id: "lion", emoji: "🦁", name: "小獅王", color: "#F59E0B" },
-  { id: "hamster", emoji: "🐹", name: "圓圓鼠", color: "#F472B6" },
+  { id: "fox", emoji: "🦊", img: "/assets/chars/fox.jpg", name: "陽光狐", color: "#FF8C42" },
+  { id: "cat", emoji: "🐱", img: "/assets/chars/cat.jpg", name: "皇冠貓", color: "#FFB703" },
+  { id: "shiba", emoji: "🐶", img: "/assets/chars/shiba.jpg", name: "元氣柴", color: "#E09F3E" },
+  { id: "panda", emoji: "🐼", img: "/assets/chars/panda.jpg", name: "功夫熊貓", color: "#64748B" },
+  { id: "bunny", emoji: "🐰", img: "/assets/chars/bunny.jpg", name: "星星兔", color: "#FB7185" },
+  { id: "frog", emoji: "🐸", img: "/assets/chars/frog.jpg", name: "飛行蛙", color: "#22C55E" },
+  { id: "penguin", emoji: "🐧", img: "/assets/chars/penguin.jpg", name: "圍巾企鵝", color: "#38BDF8" },
+  { id: "bear", emoji: "🐻", img: "/assets/chars/bear.jpg", name: "船長熊", color: "#A16207" },
+  { id: "lion", emoji: "🦁", img: "/assets/chars/lion.jpg", name: "小獅王", color: "#F59E0B" },
+  { id: "hamster", emoji: "🐹", img: "/assets/chars/hamster.jpg", name: "抱星鼠", color: "#F472B6" },
 ];
 
 const BOT_NAMES = [
@@ -23,51 +23,139 @@ const BOT_NAMES = [
 ];
 
 const SKILLS = {
-  turbo: { id: "turbo", name: "超級衝刺", emoji: "🚀", desc: "本回合移動步數 +3！", targetType: "self", tier: "simple", color: "#F59E0B" },
-  banana: { id: "banana", name: "香蕉皮陷阱", emoji: "🍌", desc: "在原地留下香蕉皮，敵人踩到滑倒扣15金幣並停步！", targetType: "self", tier: "simple", color: "#EAB308" },
-  shield: { id: "shield", name: "無敵護盾", emoji: "🛡️", desc: "本回合擋下敵人陷害並反彈，且免疫陷阱！", targetType: "self", tier: "simple", color: "#06B6D4" },
-  bomb: { id: "bomb", name: "隱形炸彈", emoji: "💣", desc: "丟向一名敵人，炸退2格並搶走20金幣！", targetType: "enemy", tier: "chaos", color: "#EF4444" },
-  swap: { id: "swap", name: "乾坤大挪移", emoji: "🔀", desc: "與指定敵人瞬間交換位置，搶寶神技！", targetType: "enemy", tier: "chaos", color: "#8B5CF6" },
-  freeze: { id: "freeze", name: "極速冰凍", emoji: "🧊", desc: "凍住敵人本回合無法移動，對方手機也會結冰！", targetType: "enemy", tier: "chaos", color: "#38BDF8" },
-  magnet: { id: "magnet", name: "磁力搶奪", emoji: "🧲", desc: "從指定敵人身上直接吸走25金幣！", targetType: "enemy", tier: "chaos", color: "#EC4899" },
+  turbo: { id: "turbo", name: "超級衝刺", emoji: "🚀", desc: "本回合骰子點數額外 +3 步！", targetType: "self", tier: "simple", color: "#F59E0B" },
+  banana: { id: "banana", name: "香蕉皮陷阱", emoji: "🍌", desc: "在腳下埋香蕉皮，敵人經過滑倒停步並噴 15 金幣！", targetType: "self", tier: "simple", color: "#EAB308" },
+  shield: { id: "shield", name: "無敵護盾", emoji: "🛡️", desc: "擋下本回合所有陷害與踩扁，還能碾過香蕉皮！", targetType: "self", tier: "simple", color: "#06B6D4" },
+  bomb: { id: "bomb", name: "巨型炸彈", emoji: "💣", desc: "轟飛指定敵人退後 2 格，並搶走 20 金幣！", targetType: "enemy", tier: "chaos", color: "#EF4444" },
+  swap: { id: "swap", name: "乾坤大挪移", emoji: "🔀", desc: "與指定敵人瞬間互換位置，搶寶箱神技！", targetType: "enemy", tier: "chaos", color: "#8B5CF6" },
+  freeze: { id: "freeze", name: "極速冰凍", emoji: "🧊", desc: "把敵人凍成冰磚本回合禁足，對方手機也會結冰！", targetType: "enemy", tier: "chaos", color: "#38BDF8" },
+  magnet: { id: "magnet", name: "磁力搶奪", emoji: "🧲", desc: "直接從指定敵人口袋吸走 25 金幣！", targetType: "enemy", tier: "chaos", color: "#EC4899" },
 };
 
-const LOOP_COORDS = [
-  [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1],
-  [7, 2], [7, 3], [7, 4], [7, 5], [7, 6],
-  [7, 7], [6, 7], [5, 7], [4, 7], [3, 7], [2, 7], [1, 7],
-  [1, 6], [1, 5], [1, 4], [1, 3], [1, 2],
-];
+// 36-tile Archipelago Graph:
+// 0..27 = Outer Island Loop (28 tiles clockwise)
+// 28..31 = East Lagoon Suspension Bridge Shortcut (Fork at 7 -> 28..31 -> 17)
+// 32..35 = West Shrine Bridge Shortcut (Fork at 20 -> 32..35 -> 4)
+function createIslandGraph() {
+  const nodes = [];
+  // 28 outer perimeter nodes along a scenic organic island loop
+  for (let i = 0; i < 28; i++) {
+    const ang = Math.PI + (i / 28) * Math.PI * 2;
+    const wobbleR = 1 + 0.05 * Math.sin(i * 1.6);
+    const wx = Math.cos(ang) * 0.88 * wobbleR;
+    const wy = Math.sin(ang) * 0.74 * wobbleR;
+    const next = [(i + 1) % 28];
+    let forkLabel = null;
+    if (i === 7) {
+      next.push(28); // [0]=main outer, [1]=shortcut bridge
+      forkLabel = "東灣吊橋捷徑";
+    } else if (i === 20) {
+      next.push(32);
+      forkLabel = "祭壇奪寶捷徑";
+    }
+    nodes.push({
+      id: i,
+      wx: Number(wx.toFixed(3)),
+      wy: Number(wy.toFixed(3)),
+      next,
+      prev: (i + 27) % 28,
+      zone: "main",
+      isFork: next.length > 1,
+      forkLabel,
+    });
+  }
+
+  // East Suspension Bridge (7 -> 28 -> 29 -> 30 -> 31 -> 17)
+  const eastPts = [
+    [0.21, -0.44],
+    [0.28, -0.14],
+    [0.29, 0.17],
+    [0.23, 0.46],
+  ];
+  eastPts.forEach(([wx, wy], idx) => {
+    const id = 28 + idx;
+    nodes.push({
+      id,
+      wx,
+      wy,
+      next: [idx === 3 ? 17 : id + 1],
+      prev: idx === 0 ? 7 : id - 1,
+      zone: "bridge",
+      isFork: false,
+      forkLabel: null,
+    });
+  });
+
+  // West Shrine Shortcut (20 -> 32 -> 33 -> 34 -> 35 -> 4)
+  const westPts = [
+    [-0.35, 0.44],
+    [-0.30, 0.14],
+    [-0.31, -0.17],
+    [-0.39, -0.45],
+  ];
+  westPts.forEach(([wx, wy], idx) => {
+    const id = 32 + idx;
+    nodes.push({
+      id,
+      wx,
+      wy,
+      next: [idx === 3 ? 4 : id + 1],
+      prev: idx === 0 ? 20 : id - 1,
+      zone: "shrine",
+      isFork: false,
+      forkLabel: null,
+    });
+  });
+
+  return nodes;
+}
+
+const BASE_GRAPH = createIslandGraph();
 
 const MAPS = {
   island: {
     id: "island", name: "陽光黃金島", emoji: "🏝️", bg: "/assets/bg-island.jpg", accent: "#0EA5E9",
-    desc: "金幣滿滿的經典海島棋盤，新手最容易上手！",
+    theme: "island",
+    desc: "36格雙吊橋海島棋盤，抄跨海木橋搶寶箱超刺激！",
     tileTypes: [
-      "start", "coin", "normal", "item", "coin", "boost", "event",
-      "coin", "normal", "warp", "coin", "item",
-      "bonus", "coin", "event", "normal", "coin", "boost", "item",
-      "coin", "normal", "warp", "event", "coin",
+      "start", "coin", "normal", "item", "coin", "boost", "event", "fork",
+      "coin", "normal", "item", "coin", "warp", "coin", "bonus", "item",
+      "coin", "normal", "boost", "event", "fork", "coin", "item", "normal",
+      "coin", "event", "boost", "coin",
+      // 28..31 East Bridge (High reward / high sabotage!)
+      "item", "bonus", "coin", "boost",
+      // 32..35 West Shrine Bridge
+      "coin", "bonus", "item", "event",
     ],
   },
   lava: {
     id: "lava", name: "熔岩糖果廠", emoji: "🌋", bg: "/assets/bg-lava.jpg", accent: "#F97316",
-    desc: "超多加速帶、傳送門與隨機事件，戰況瞬間翻盤！",
+    theme: "lava",
+    desc: "雙鐵橋火山工廠！超多加速帶、傳送陣與高倍金幣！",
     tileTypes: [
-      "start", "boost", "event", "item", "coin", "warp", "event",
-      "boost", "item", "coin", "event", "warp",
-      "bonus", "boost", "item", "event", "coin", "warp", "event",
-      "boost", "coin", "item", "event", "coin",
+      "start", "boost", "event", "item", "coin", "warp", "item", "fork",
+      "boost", "coin", "event", "item", "bonus", "boost", "event", "warp",
+      "coin", "item", "boost", "coin", "fork", "event", "item", "boost",
+      "coin", "warp", "event", "coin",
+      // 28..31 East Bridge
+      "boost", "bonus", "event", "item",
+      // 32..35 West Bridge
+      "item", "bonus", "warp", "boost",
     ],
   },
   ice: {
     id: "ice", name: "極地冰雪國", emoji: "❄️", bg: "/assets/bg-ice.jpg", accent: "#38BDF8",
-    desc: "冰晶寶箱與高分金幣格齊聚，搶寶大戰一觸即發！",
+    theme: "ice",
+    desc: "冰晶雙滑道雪島，滿滿寶箱與大獎格等你來踩扁對手！",
     tileTypes: [
-      "start", "coin", "boost", "item", "bonus", "normal", "event",
-      "coin", "warp", "item", "coin", "boost",
-      "bonus", "coin", "event", "item", "coin", "boost", "warp",
-      "coin", "bonus", "item", "event", "coin",
+      "start", "coin", "boost", "item", "bonus", "normal", "event", "fork",
+      "coin", "item", "warp", "coin", "boost", "bonus", "coin", "item",
+      "event", "coin", "boost", "item", "fork", "coin", "bonus", "event",
+      "item", "coin", "warp", "coin",
+      // 28..31 East Bridge
+      "coin", "bonus", "item", "bonus",
+      // 32..35 West Bridge
+      "boost", "bonus", "coin", "item",
     ],
   },
 };
@@ -85,7 +173,10 @@ const shuffle = (arr) => {
 
 function buildTiles(mapId) {
   const m = MAPS[mapId] || MAPS.island;
-  return LOOP_COORDS.map(([gx, gy], i) => ({ id: i, gx, gy, type: m.tileTypes[i] }));
+  return BASE_GRAPH.map((node, i) => ({
+    ...node,
+    type: m.tileTypes[i] || "normal",
+  }));
 }
 
 class GameRoom {
@@ -98,7 +189,7 @@ class GameRoom {
       mapId: "island",
       winMode: "party",
       maxRounds: 8,
-      turnSeconds: 18,
+      turnSeconds: 15,
       skillTier: "simple",
       bestOf: 3,
     };
@@ -111,21 +202,17 @@ class GameRoom {
     this.traps = new Map();
     this.players = new Map();
     this.turnEvents = [];
+    this.wantedPlayerId = null;
+    this.activePartyBanner = null;
     this.lastMatchSummary = null;
     this.version = 1;
   }
 
-  nowSec() {
-    return Date.now() / 1000;
-  }
+  nowSec() { return Date.now() / 1000; }
 
   getAvailableSkills() {
     const all = Object.values(SKILLS);
     return this.settings.skillTier === "simple" ? all.filter((s) => s.tier === "simple") : all;
-  }
-
-  dealMoveCards() {
-    return [{ value: 0, label: "幸運骰子 (1~6)", isDice: true }];
   }
 
   dealInitialSkills() {
@@ -161,11 +248,11 @@ class GameRoom {
     const pid = (isBot ? "bot_" : "p_") + crypto.randomBytes(4).toString("hex");
     const player = {
       id: pid, name: cleanName, team: finalTeam, avatar, isBot,
-      pos: 0, coins: 20, treasures: 0, steps: 0, laps: 0,
+      pos: 0, turnStartPos: 0, coins: 20, treasures: 0, steps: 0, laps: 0,
       skills: this.dealInitialSkills(),
-      moveCards: this.dealMoveCards(),
+      routePref: "shortcut", // "shortcut" | "main"
       action: null, ready: false, frozen: false, shielded: false,
-      sabotageCount: 0, hitCount: 0,
+      sabotageCount: 0, hitCount: 0, stompCount: 0,
     };
     this.players.set(pid, player);
     this.version++;
@@ -228,7 +315,7 @@ class GameRoom {
       if (patch[k] !== undefined) this.settings[k] = patch[k];
     }
     this.settings.maxRounds = Math.max(3, Math.min(20, Number(this.settings.maxRounds) || 8));
-    this.settings.turnSeconds = Math.max(8, Math.min(40, Number(this.settings.turnSeconds) || 18));
+    this.settings.turnSeconds = Math.max(8, Math.min(40, Number(this.settings.turnSeconds) || 15));
     this.settings.bestOf = Number(this.settings.bestOf) || 3;
     if (!MAPS[this.settings.mapId]) this.settings.mapId = "island";
     this.tiles = buildTiles(this.settings.mapId);
@@ -242,6 +329,8 @@ class GameRoom {
     this.phase = "lobby";
     this.round = 0;
     this.paused = false;
+    this.wantedPlayerId = null;
+    this.activePartyBanner = null;
     this.lastMatchSummary = null;
     this.version++;
   }
@@ -257,13 +346,22 @@ class GameRoom {
     return this.round >= Math.max(2, this.settings.maxRounds - 1);
   }
 
-  spawnTreasures(desired = 2) {
+  spawnTreasures(desired = 3) {
     const occupied = new Set(this.treasures);
     const pPos = new Set([...this.players.values()].map((p) => p.pos));
-    let cands = this.tiles.map((t) => t.id).filter((id) => id !== 0 && !occupied.has(id) && !pPos.has(id));
-    while (this.treasures.length < desired && cands.length) {
-      const chosen = pick(cands);
-      cands = cands.filter((x) => x !== chosen);
+    // Prefer shortcut bridges 50% of the time to reward risky shortcuts!
+    const bridgeCands = this.tiles
+      .filter((t) => t.zone !== "main" && !occupied.has(t.id) && !pPos.has(t.id))
+      .map((t) => t.id);
+    const mainCands = this.tiles
+      .filter((t) => t.id !== 0 && t.zone === "main" && !occupied.has(t.id) && !pPos.has(t.id))
+      .map((t) => t.id);
+
+    while (this.treasures.length < desired && (bridgeCands.length || mainCands.length)) {
+      const useBridge = bridgeCands.length > 0 && (Math.random() < 0.55 || mainCands.length === 0);
+      const pool = useBridge ? bridgeCands : mainCands;
+      const chosen = pick(pool);
+      pool.splice(pool.indexOf(chosen), 1);
       this.treasures.push(chosen);
     }
   }
@@ -282,15 +380,18 @@ class GameRoom {
     this.traps.clear();
     this.treasures = [];
     this.turnEvents = [];
+    this.wantedPlayerId = null;
+    this.activePartyBanner = null;
     this.lastMatchSummary = null;
     for (const p of this.players.values()) {
       Object.assign(p, {
-        pos: 0, coins: 20, treasures: 0, steps: 0, laps: 0,
-        skills: this.dealInitialSkills(), action: null, ready: false,
-        frozen: false, shielded: false, sabotageCount: 0, hitCount: 0,
+        pos: 0, turnStartPos: 0, coins: 20, treasures: 0, steps: 0, laps: 0,
+        skills: this.dealInitialSkills(), routePref: "shortcut",
+        action: null, ready: false, frozen: false, shielded: false,
+        sabotageCount: 0, hitCount: 0, stompCount: 0,
       });
     }
-    this.spawnTreasures(2);
+    this.spawnTreasures(3);
     this.startNextRound();
   }
 
@@ -304,9 +405,32 @@ class GameRoom {
     this.paused = false;
     this.phaseEndsAt = this.nowSec() + this.settings.turnSeconds;
     this.turnEvents = [];
-    this.spawnTreasures(this.isFeverTime() ? 3 : 2);
+    this.activePartyBanner = null;
+
+    // Mid-game Party Drama Events!
+    if (this.round === 3 || this.round === 6) {
+      const sorted = [...this.players.values()].sort(
+        (a, b) => (b.treasures * 30 + b.coins) - (a.treasures * 30 + a.coins)
+      );
+      if (sorted.length) {
+        this.wantedPlayerId = sorted[0].id;
+        this.activePartyBanner = `🎯 頭號通緝令！本回合炸到或踩扁【${sorted[0].name}】賞金雙倍！`;
+      }
+    } else if (this.round === 4) {
+      this.wantedPlayerId = null;
+      this.spawnTreasures(5);
+      this.activePartyBanner = `🌠 流星寶箱大空投！吊橋捷徑出現大量超級寶箱！`;
+    } else {
+      this.wantedPlayerId = null;
+    }
+
+    this.spawnTreasures(this.isFeverTime() ? 4 : 3);
+    if (this.isFeverTime() && !this.activePartyBanner) {
+      this.activePartyBanner = `🔥 FEVER TIME 狂熱最後衝刺！所有金幣＆寶箱獎勵 ×2！`;
+    }
+
     for (const p of this.players.values()) {
-      p.moveCards = this.dealMoveCards();
+      p.turnStartPos = p.pos;
       p.action = null;
       p.ready = false;
       p.shielded = false;
@@ -328,11 +452,11 @@ class GameRoom {
     this.version++;
   }
 
-  submitAction(pid, moveIdx = 0, skillId = null, targetId = null) {
+  submitAction(pid, routePref = "shortcut", skillId = null, targetId = null) {
     if (this.phase !== "planning") return false;
     const p = this.players.get(pid);
     if (!p) return false;
-    const mIdx = Math.max(0, Math.min(p.moveCards.length - 1, Number(moveIdx) || 0));
+    p.routePref = routePref === "main" ? "main" : "shortcut";
     let sId = skillId && p.skills.includes(skillId) ? skillId : null;
     let tId = targetId;
     if (sId) {
@@ -348,7 +472,7 @@ class GameRoom {
       }
     }
     const rolled = randInt(1, 6);
-    p.action = { moveIdx: 0, rolled, skillId: sId, targetId: tId };
+    p.action = { rolled, routePref: p.routePref, skillId: sId, targetId: tId };
     p.ready = true;
     this.version++;
 
@@ -376,27 +500,50 @@ class GameRoom {
       skillId = pick(bot.skills);
       if (SKILLS[skillId].targetType === "enemy") {
         const enemies = [...this.players.values()].filter((e) => e.team !== bot.team);
-        enemies.sort((a, b) => (b.treasures * 30 + b.coins) - (a.treasures * 30 + a.coins));
+        // Bots love targeting Wanted players or richest enemies!
+        enemies.sort((a, b) => {
+          const wa = a.id === this.wantedPlayerId ? 100 : 0;
+          const wb = b.id === this.wantedPlayerId ? 100 : 0;
+          return (wb + b.treasures * 30 + b.coins) - (wa + a.treasures * 30 + a.coins);
+        });
         targetId = enemies[0]?.id || null;
       } else {
         targetId = bot.id;
       }
     }
-    bot.action = { moveIdx: 0, rolled: randInt(1, 6), skillId, targetId };
+    const routePref = Math.random() < 0.7 ? "shortcut" : "main";
+    bot.routePref = routePref;
+    bot.action = { rolled: randInt(1, 6), routePref, skillId, targetId };
     bot.ready = true;
+  }
+
+  stepNextTile(curId, routePref) {
+    const node = this.tiles[curId];
+    if (!node || !node.next.length) return 0;
+    if (node.next.length > 1 && routePref === "shortcut") return node.next[1];
+    return node.next[0];
+  }
+
+  stepPrevTile(curId, stepsBack = 2) {
+    let cur = curId;
+    for (let i = 0; i < stepsBack; i++) {
+      cur = this.tiles[cur]?.prev ?? 0;
+    }
+    return cur;
   }
 
   resolveTurn() {
     if (this.phase !== "planning") return;
     this.phase = "resolving";
-    const n = this.tiles.length;
     const mult = this.isFeverTime() ? 2 : 1;
     const events = [];
 
+    // Snapshot turnStartPos BEFORE any swaps/bombs/moves so camera can play sequentially!
     for (const p of this.players.values()) {
+      p.turnStartPos = p.pos;
       if (!p.action) {
         if (p.isBot) this.chooseBotAction(p);
-        else { p.action = { moveIdx: 0, rolled: randInt(1, 6), skillId: null, targetId: null }; p.ready = true; }
+        else { p.action = { rolled: randInt(1, 6), routePref: p.routePref, skillId: null, targetId: null }; p.ready = true; }
       }
     }
 
@@ -407,11 +554,14 @@ class GameRoom {
       if (p.action.skillId === "shield" && p.skills.includes("shield")) {
         p.skills.splice(p.skills.indexOf("shield"), 1);
         p.shielded = true;
-        events.push({ type: "shield", actorId: p.id, text: `🛡️ ${p.name} 開啟了【無敵護盾】！` });
+        events.push({
+          type: "shield", actorId: p.id, focusTile: p.pos, durationMs: 750,
+          text: `🛡️ ${p.name} 開啟【無敵護盾】！`,
+        });
       }
     }
 
-    // 2. Skills
+    // 2. Sabotage & Self Skills (Cinematic Spotlight!)
     const turboBonus = new Map();
     const frozenNow = new Set();
     for (const p of order) {
@@ -422,129 +572,229 @@ class GameRoom {
 
       if (sid === "turbo") {
         turboBonus.set(p.id, 3);
-        events.push({ type: "turbo", actorId: p.id, text: `🚀 ${p.name} 啟動【超級衝刺】步數 +3！` });
+        events.push({
+          type: "turbo", actorId: p.id, focusTile: p.pos, durationMs: 700,
+          text: `🚀 ${p.name} 發動【超級衝刺】步數 +3！`,
+        });
       } else if (sid === "banana") {
         this.traps.set(p.pos, { ownerId: p.id, ownerTeam: p.team, type: "banana" });
-        events.push({ type: "trap_place", actorId: p.id, tileId: p.pos, text: `🍌 ${p.name} 在格子上偷放了【香蕉皮】！` });
+        events.push({
+          type: "trap_place", actorId: p.id, tileId: p.pos, focusTile: p.pos, durationMs: 800,
+          text: `🍌 ${p.name} 在地上偷放了【香蕉皮】！`,
+        });
       } else if (target && target.id !== p.id) {
         if (target.shielded) {
-          events.push({ type: "reflect", actorId: p.id, targetId: target.id, skillId: sid, text: `🛡️ ${target.name} 的護盾完美擋下 ${p.name} 的【${SKILLS[sid].name}】！` });
+          events.push({
+            type: "reflect", actorId: p.id, targetId: target.id, skillId: sid,
+            fromTile: p.pos, focusTile: target.pos, durationMs: 1300,
+            text: `🛡️ ${target.name} 完美擋下 ${p.name} 的【${SKILLS[sid].name}】！`,
+          });
           continue;
         }
         p.sabotageCount++;
         target.hitCount++;
+        const isWanted = target.id === this.wantedPlayerId;
+        const bountyMult = isWanted ? 2 : 1;
+        const bountyTag = isWanted ? "（🎯通緝賞金雙倍！）" : "";
+
         if (sid === "bomb") {
-          const steal = Math.min(target.coins, 20);
-          target.coins -= steal; p.coins += steal;
+          const steal = Math.min(target.coins, 20 * bountyMult);
+          target.coins -= steal; p.coins += steal + (isWanted ? 15 : 0);
           const oldPos = target.pos;
-          target.pos = (target.pos - 2 + n) % n;
-          events.push({ type: "bomb", actorId: p.id, targetId: target.id, fromTile: oldPos, toTile: target.pos, amount: steal, text: `💣 ${p.name} 用炸彈把 ${target.name} 轟退2格並搶走 ${steal} 金幣！` });
+          target.pos = this.stepPrevTile(oldPos, 2);
+          events.push({
+            type: "bomb", actorId: p.id, targetId: target.id,
+            fromTile: p.pos, victimFrom: oldPos, toTile: target.pos, focusTile: target.pos,
+            amount: steal, durationMs: 1650,
+            text: `💣 ${p.name} 炸飛了 ${target.name}！搶走 ${steal} 🪙${bountyTag}`,
+          });
         } else if (sid === "swap") {
-          const tmp = p.pos; p.pos = target.pos; target.pos = tmp;
-          events.push({ type: "swap", actorId: p.id, targetId: target.id, actorTo: p.pos, targetTo: target.pos, text: `🔀 ${p.name} 發動【乾坤大挪移】跟 ${target.name} 交換位置！` });
+          const pOld = p.pos, tOld = target.pos;
+          p.pos = tOld; target.pos = pOld;
+          events.push({
+            type: "swap", actorId: p.id, targetId: target.id,
+            actorFrom: pOld, actorTo: p.pos, targetTo: target.pos, focusTile: p.pos,
+            durationMs: 1550,
+            text: `🔀 ${p.name} 與 ${target.name} 瞬間交換位置！`,
+          });
         } else if (sid === "freeze") {
           frozenNow.add(target.id);
           target.frozen = true;
-          events.push({ type: "freeze", actorId: p.id, targetId: target.id, text: `🧊 ${p.name} 冰凍了 ${target.name}！快狂點手機敲冰塊！` });
+          if (isWanted) p.coins += 20;
+          events.push({
+            type: "freeze", actorId: p.id, targetId: target.id,
+            fromTile: p.pos, focusTile: target.pos, durationMs: 1450,
+            text: `🧊 ${p.name} 把 ${target.name} 凍成冰磚！${bountyTag}`,
+          });
         } else if (sid === "magnet") {
-          const steal = Math.min(target.coins, 25);
+          const steal = Math.min(target.coins, 25 * bountyMult);
           target.coins -= steal; p.coins += steal;
-          events.push({ type: "magnet", actorId: p.id, targetId: target.id, amount: steal, text: `🧲 ${p.name} 用磁鐵從 ${target.name} 身上吸走 ${steal} 金幣！` });
+          events.push({
+            type: "magnet", actorId: p.id, targetId: target.id,
+            fromTile: target.pos, focusTile: p.pos, amount: steal, durationMs: 1400,
+            text: `🧲 ${p.name} 吸走 ${target.name} ${steal} 🪙！${bountyTag}`,
+          });
         }
       }
     }
 
-    // 3. Movement
+    // 3. Sequential Camera-Tracked Movement Beats!
     for (const p of order) {
       if (frozenNow.has(p.id)) {
-        events.push({ type: "frozen_skip", actorId: p.id, text: `🥶 ${p.name} 被凍成冰棒，這回合原地發抖！` });
+        events.push({
+          type: "frozen_skip", actorId: p.id, focusTile: p.pos, durationMs: 900,
+          text: `🥶 ${p.name} 被凍在冰磚裡動彈不得！`,
+        });
         continue;
       }
       p.frozen = false;
       const base = p.action.rolled || randInt(1, 6);
-      const total = base + (turboBonus.get(p.id) || 0);
+      const bonus = turboBonus.get(p.id) || 0;
+      const total = base + bonus;
       const startPos = p.pos;
       const path = [];
+      const subEvents = [];
+      let dramatic = false;
       let hitTrap = false;
 
       for (let s = 0; s < total; s++) {
-        const nxt = (p.pos + 1) % n;
+        const prevNode = this.tiles[p.pos];
+        const nxt = this.stepNextTile(p.pos, p.action.routePref);
+        if (prevNode?.isFork && p.action.routePref === "shortcut") {
+          subEvents.push({ type: "fork_shortcut", tileId: nxt, text: `🌉 ${p.name} 衝上吊橋捷徑！` });
+        }
         p.pos = nxt; p.steps++; path.push(nxt);
 
         if (nxt === 0) {
           p.laps++;
-          const lc = 25 * mult;
+          const lc = 30 * mult;
           p.coins += lc;
-          events.push({ type: "lap", actorId: p.id, tileId: 0, amount: lc, text: `🏁 ${p.name} 跑完第 ${p.laps} 圈！獲得 ${lc} 金幣獎勵！` });
+          dramatic = true;
+          subEvents.push({ type: "lap", tileId: 0, amount: lc, text: `🏁 ${p.name} 完成第 ${p.laps} 圈！+${lc} 🪙` });
         }
 
         const tIdx = this.treasures.indexOf(nxt);
         if (tIdx !== -1) {
           this.treasures.splice(tIdx, 1);
           p.treasures++;
-          const tc = 20 * mult;
+          const tc = 25 * mult;
           p.coins += tc;
-          events.push({ type: "treasure", actorId: p.id, tileId: nxt, amount: tc, text: `🎁 ${p.name} 搶到超級寶箱！寶箱 +1、金幣 +${tc}！` });
-          this.spawnTreasures(this.isFeverTime() ? 3 : 2);
+          dramatic = true;
+          subEvents.push({ type: "treasure", tileId: nxt, amount: tc, text: `🎁 ${p.name} 奪得超級寶箱！+${tc} 🪙` });
+          this.spawnTreasures(this.isFeverTime() ? 4 : 3);
         }
 
         const trap = this.traps.get(nxt);
         if (trap && trap.ownerTeam !== p.team) {
           this.traps.delete(nxt);
+          dramatic = true;
           if (p.shielded) {
-            events.push({ type: "trap_block", actorId: p.id, tileId: nxt, text: `🛡️ ${p.name} 靠護盾直接碾過香蕉皮！` });
+            subEvents.push({ type: "trap_block", tileId: nxt, text: `🛡️ ${p.name} 靠護盾撞飛香蕉皮！` });
           } else {
             const loss = Math.min(p.coins, 15);
             p.coins -= loss; p.hitCount++;
             const owner = this.players.get(trap.ownerId);
-            if (owner) owner.sabotageCount++;
-            events.push({ type: "trap_hit", actorId: p.id, tileId: nxt, amount: loss, text: `🍌 哎呀！${p.name} 踩到香蕉皮滑倒，噴掉 ${loss} 金幣！` });
+            if (owner) { owner.sabotageCount++; owner.coins += loss; }
+            subEvents.push({ type: "trap_hit", tileId: nxt, amount: loss, text: `🍌 ${p.name} 踩到香蕉皮滑倒！-${loss} 🪙` });
             hitTrap = true;
             break;
           }
         }
       }
 
-      events.push({ type: "move", actorId: p.id, fromTile: startPos, path, steps: path.length, isDice: true, rolled: base, text: `🎲 ${p.name} 擲出 ${base} 點，前進 ${path.length} 格！` });
-
+      // Check Same-Tile Player Collisions (Stomp Enemies / High-Five Teammates!)
       if (!hitTrap) {
+        const othersHere = [...this.players.values()].filter((o) => o.id !== p.id && o.pos === p.pos);
+        for (const other of othersHere) {
+          if (other.team !== p.team) {
+            dramatic = true;
+            if (other.shielded) {
+              subEvents.push({ type: "reflect", tileId: p.pos, targetId: other.id, text: `🛡️ ${other.name} 護盾彈開了 ${p.name} 的踩踏！` });
+            } else {
+              const isWanted = other.id === this.wantedPlayerId;
+              const steal = Math.min(other.coins, isWanted ? 30 : 15);
+              other.coins -= steal;
+              p.coins += steal;
+              p.stompCount++;
+              p.sabotageCount++;
+              other.hitCount++;
+              subEvents.push({
+                type: "stomp", tileId: p.pos, targetId: other.id, amount: steal,
+                text: `👟 ${p.name} 一屁股踩扁 ${other.name}！搶走 ${steal} 🪙${isWanted ? "（🎯賞金雙倍！）" : ""}`,
+              });
+            }
+          } else {
+            const gift = 10 * mult;
+            p.coins += gift;
+            other.coins += gift;
+            subEvents.push({
+              type: "highfive", tileId: p.pos, targetId: other.id, amount: gift,
+              text: `🙌 ${p.name} 與隊友 ${other.name} 擊掌歡呼！各 +${gift} 🪙`,
+            });
+          }
+        }
+
+        // Tile landing effects
         const tt = this.tiles[p.pos].type;
         if (tt === "coin") {
           const g = 15 * mult; p.coins += g;
-          events.push({ type: "tile_coin", actorId: p.id, tileId: p.pos, amount: g, text: `🪙 ${p.name} 踩到金幣格，+${g} 金幣！` });
+          subEvents.push({ type: "tile_coin", tileId: p.pos, amount: g, text: `🪙 ${p.name} 獲得 +${g} 金幣！` });
         } else if (tt === "bonus") {
-          const g = 30 * mult; p.coins += g;
-          events.push({ type: "tile_bonus", actorId: p.id, tileId: p.pos, amount: g, text: `🌟 ${p.name} 踩中黃金大獎格，+${g} 金幣！` });
+          const g = 35 * mult; p.coins += g; dramatic = true;
+          subEvents.push({ type: "tile_bonus", tileId: p.pos, amount: g, text: `🌟 ${p.name} 踩中祭壇大獎！+${g} 🪙` });
         } else if (tt === "item") {
           const sk = this.grantRandomSkill(p);
-          if (sk) events.push({ type: "tile_item", actorId: p.id, tileId: p.pos, text: `🎴 ${p.name} 抽到了道具卡【${sk.emoji}${sk.name}】！` });
+          if (sk) subEvents.push({ type: "tile_item", tileId: p.pos, text: `🎴 ${p.name} 抽到【${sk.emoji}${sk.name}】！` });
         } else if (tt === "boost") {
-          p.pos = (p.pos + 2) % n; p.steps += 2;
-          events.push({ type: "tile_boost", actorId: p.id, toTile: p.pos, text: `⚡ ${p.name} 踩上加速帶，再衝刺 +2 格！` });
+          const b1 = this.stepNextTile(p.pos, p.action.routePref);
+          const b2 = this.stepNextTile(b1, p.action.routePref);
+          path.push(b1, b2);
+          p.pos = b2; p.steps += 2;
+          subEvents.push({ type: "tile_boost", tileId: p.pos, text: `⚡ ${p.name} 踩上加速帶連衝 +2 格！` });
         } else if (tt === "warp") {
-          p.pos = (p.pos + 12) % n;
-          events.push({ type: "tile_warp", actorId: p.id, toTile: p.pos, text: `🌀 ${p.name} 掉進傳送門，瞬移到棋盤對面！` });
+          // Teleport across outer ring
+          const dest = (p.pos + 14) % 28;
+          p.pos = dest; dramatic = true;
+          subEvents.push({ type: "tile_warp", toTile: dest, text: `🌀 ${p.name} 躍入傳送陣瞬移過海！` });
         } else if (tt === "event") {
-          const roll = pick(["rain", "gift", "slip"]);
+          const roll = pick(["rain", "gift", "crab"]);
           if (roll === "rain") {
-            const g = 20 * mult; p.coins += g;
-            events.push({ type: "event_good", actorId: p.id, tileId: p.pos, amount: g, text: `🎉 隨機事件！天降金幣雨，${p.name} 撿到 ${g} 金幣！` });
+            const g = 25 * mult; p.coins += g;
+            subEvents.push({ type: "event_good", tileId: p.pos, amount: g, text: `🎉 天降金幣雨！${p.name} 撿到 ${g} 🪙` });
           } else if (roll === "gift") {
             const sk = this.grantRandomSkill(p);
             if (!sk) p.coins += 15;
-            events.push({ type: "event_good", actorId: p.id, tileId: p.pos, text: sk ? `🎁 隨機事件！${p.name} 撿到神秘道具【${sk.name}】！` : `🎁 隨機事件！${p.name} 獲得 15 金幣！` });
+            subEvents.push({ type: "event_good", tileId: p.pos, text: sk ? `🎁 ${p.name} 撿到神秘技能【${sk.name}】！` : `🎁 ${p.name} 獲得 +15 🪙` });
           } else {
-            const l = Math.min(p.coins, 10); p.coins -= l;
-            events.push({ type: "event_bad", actorId: p.id, tileId: p.pos, amount: l, text: `🦀 隨機事件！小螃蟹夾走 ${p.name} ${l} 金幣！` });
+            const l = Math.min(p.coins, 12); p.coins -= l;
+            subEvents.push({ type: "event_bad", tileId: p.pos, amount: l, text: `🦀 巨無霸螃蟹夾走 ${p.name} ${l} 🪙！` });
           }
         }
       }
+
+      const headline = subEvents.length
+        ? subEvents[subEvents.length - 1].text
+        : `🎲 ${p.name} 擲出 ${base}${bonus ? `+${bonus}` : ""} 點前進！`;
+
+      const dur = dramatic ? 1850 : 950;
+      events.push({
+        type: "move_turn",
+        actorId: p.id,
+        rolled: base,
+        bonus,
+        fromTile: startPos,
+        path,
+        finalTile: p.pos,
+        subEvents,
+        dramatic,
+        durationMs: dur,
+        text: headline,
+      });
     }
 
     this.turnEvents = events;
-    const juicyCount = events.filter((e) => e.type !== "move").length;
-    const resolveDur = Math.min(14, Math.max(8.5, 4.0 + juicyCount * 1.25));
-    this.phaseEndsAt = this.nowSec() + resolveDur;
+    const totalMs = events.reduce((acc, e) => acc + (e.durationMs || 1000), 0) + 900;
+    this.phaseEndsAt = this.nowSec() + Math.min(22, Math.max(8, totalMs / 1000));
     this.version++;
   }
 
@@ -563,7 +813,7 @@ class GameRoom {
       if (mode === "coins") t.score = t.coins;
       else if (mode === "distance") t.score = t.steps;
       else if (mode === "treasures") t.score = t.treasures;
-      else t.score = t.treasures * 30 + t.coins + t.laps * 20;
+      else t.score = t.treasures * 30 + t.coins + t.laps * 25;
     }
     return stats;
   }
@@ -583,14 +833,14 @@ class GameRoom {
     const plist = [...this.players.values()];
     const awards = [];
     if (plist.length) {
-      const mvp = [...plist].sort((a, b) => (b.treasures * 30 + b.coins + b.laps * 20) - (a.treasures * 30 + a.coins + a.laps * 20))[0];
-      awards.push({ title: "👑 本局 MVP", player: mvp.name, avatar: mvp.avatar.emoji, team: mvp.team, detail: `${mvp.treasures} 寶箱 · ${mvp.coins} 金幣` });
+      const mvp = [...plist].sort((a, b) => (b.treasures * 30 + b.coins + b.laps * 25) - (a.treasures * 30 + a.coins + a.laps * 25))[0];
+      awards.push({ title: "👑 本局 MVP", player: mvp.name, avatar: mvp.avatar.emoji, img: mvp.avatar.img, team: mvp.team, detail: `${mvp.treasures} 寶箱 · ${mvp.coins} 金幣` });
       const sab = [...plist].sort((a, b) => b.sabotageCount - a.sabotageCount)[0];
-      if (sab.sabotageCount > 0) awards.push({ title: "😈 最會陰人王", player: sab.name, avatar: sab.avatar.emoji, team: sab.team, detail: `成功陷害 ${sab.sabotageCount} 次` });
+      if (sab.sabotageCount > 0) awards.push({ title: "😈 派對大魔王", player: sab.name, avatar: sab.avatar.emoji, img: sab.avatar.img, team: sab.team, detail: `陷害＆踩人 ${sab.sabotageCount} 次` });
       const vic = [...plist].sort((a, b) => b.hitCount - a.hitCount)[0];
-      if (vic.hitCount > 0) awards.push({ title: "💥 人形避雷針", player: vic.name, avatar: vic.avatar.emoji, team: vic.team, detail: `被炸/踩雷 ${vic.hitCount} 次` });
+      if (vic.hitCount > 0) awards.push({ title: "💥 全場受氣包", player: vic.name, avatar: vic.avatar.emoji, img: vic.avatar.img, team: vic.team, detail: `被炸/被踩 ${vic.hitCount} 次` });
       const run = [...plist].sort((a, b) => b.steps - a.steps)[0];
-      awards.push({ title: "🏃 陽光飛毛腿", player: run.name, avatar: run.avatar.emoji, team: run.team, detail: `狂奔 ${run.steps} 格` });
+      awards.push({ title: "🏃 跨海飛毛腿", player: run.name, avatar: run.avatar.emoji, img: run.avatar.img, team: run.team, detail: `狂奔 ${run.steps} 格` });
     }
 
     this.lastMatchSummary = { matchNumber: this.matchNumber, winner, seriesWinner, stats, awards };
@@ -624,6 +874,8 @@ class GameRoom {
       timeLeft: Math.round(timeLeft * 10) / 10,
       round: this.round,
       fever: this.round > 0 ? this.isFeverTime() : false,
+      wantedPlayerId: this.wantedPlayerId,
+      activePartyBanner: this.activePartyBanner,
       settings: this.settings,
       seriesScore: this.seriesScore,
       matchNumber: this.matchNumber,
@@ -650,11 +902,7 @@ function broadcast() {
   const payload = `data: ${JSON.stringify(room.getPublicState())}\n\n`;
   const bytes = enc.encode(payload);
   for (const ctrl of subscribers) {
-    try {
-      ctrl.enqueue(bytes);
-    } catch {
-      subscribers.delete(ctrl);
-    }
+    try { ctrl.enqueue(bytes); } catch { subscribers.delete(ctrl); }
   }
 }
 
@@ -673,10 +921,7 @@ function ensureTicker() {
 function jsonResp(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
     status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store",
-    },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 }
 
@@ -695,12 +940,8 @@ export default async function handler(req) {
         subscribers.add(controller);
         controller.enqueue(enc.encode(`data: ${JSON.stringify(room.getPublicState())}\n\n`));
         keepalive = setInterval(() => {
-          try {
-            controller.enqueue(enc.encode(": keepalive\n\n"));
-          } catch {
-            clearInterval(keepalive);
-            subscribers.delete(controller);
-          }
+          try { controller.enqueue(enc.encode(": keepalive\n\n")); }
+          catch { clearInterval(keepalive); subscribers.delete(controller); }
         }, 12000);
       },
       cancel() {
@@ -709,17 +950,11 @@ export default async function handler(req) {
       },
     });
     return new Response(stream, {
-      headers: {
-        "content-type": "text/event-stream; charset=utf-8",
-        "cache-control": "no-cache",
-        "connection": "keep-alive",
-      },
+      headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache", "connection": "keep-alive" },
     });
   }
 
-  if (req.method === "GET" && path === "/api/state") {
-    return jsonResp(room.getPublicState());
-  }
+  if (req.method === "GET" && path === "/api/state") return jsonResp(room.getPublicState());
 
   if (req.method === "POST") {
     let body = {};
@@ -741,7 +976,7 @@ export default async function handler(req) {
       return jsonResp({ ok });
     }
     if (path === "/api/action") {
-      const rolled = room.submitAction(body.playerId, 0, body.skillId, body.targetId);
+      const rolled = room.submitAction(body.playerId, body.routePref, body.skillId, body.targetId);
       broadcast();
       return jsonResp({ ok: Boolean(rolled), rolled: rolled || null });
     }
@@ -750,11 +985,7 @@ export default async function handler(req) {
       broadcast();
       return jsonResp({ ok });
     }
-    if (path === "/api/host/settings") {
-      room.updateSettings(body);
-      broadcast();
-      return jsonResp({ ok: true });
-    }
+    if (path === "/api/host/settings") { room.updateSettings(body); broadcast(); return jsonResp({ ok: true }); }
     if (path === "/api/host/bots") {
       const mode = body.mode || "fill";
       if (mode === "fill") room.fillBots(5);
@@ -764,38 +995,17 @@ export default async function handler(req) {
       broadcast();
       return jsonResp({ ok: true });
     }
-    if (path === "/api/host/start") {
-      ensureTicker();
-      room.startMatch();
-      broadcast();
-      return jsonResp({ ok: true });
-    }
-    if (path === "/api/host/pause") {
-      room.togglePause();
-      broadcast();
-      return jsonResp({ ok: true });
-    }
+    if (path === "/api/host/start") { ensureTicker(); room.startMatch(); broadcast(); return jsonResp({ ok: true }); }
+    if (path === "/api/host/pause") { room.togglePause(); broadcast(); return jsonResp({ ok: true }); }
     if (path === "/api/host/skip") {
       if (room.phase === "planning") room.resolveTurn();
       else if (room.phase === "resolving") room.startNextRound();
       broadcast();
       return jsonResp({ ok: true });
     }
-    if (path === "/api/host/lobby") {
-      room.returnToLobby();
-      broadcast();
-      return jsonResp({ ok: true });
-    }
-    if (path === "/api/host/reset") {
-      room.resetSeries();
-      broadcast();
-      return jsonResp({ ok: true });
-    }
-    if (path === "/api/host/shuffle") {
-      room.shuffleTeams();
-      broadcast();
-      return jsonResp({ ok: true });
-    }
+    if (path === "/api/host/lobby") { room.returnToLobby(); broadcast(); return jsonResp({ ok: true }); }
+    if (path === "/api/host/reset") { room.resetSeries(); broadcast(); return jsonResp({ ok: true }); }
+    if (path === "/api/host/shuffle") { room.shuffleTeams(); broadcast(); return jsonResp({ ok: true }); }
   }
 
   return jsonResp({ ok: false, error: "Not found" }, 404);

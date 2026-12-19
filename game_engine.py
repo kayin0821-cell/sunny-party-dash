@@ -1,18 +1,19 @@
+import math
 import random
 import time
 import uuid
 
 AVATARS = [
-    {"id": "fox", "emoji": "🦊", "name": "陽光狐", "color": "#FF8C42"},
-    {"id": "cat", "emoji": "🐱", "name": "橘貓咪", "color": "#FFB703"},
-    {"id": "shiba", "emoji": "🐶", "name": "柴柴犬", "color": "#E09F3E"},
-    {"id": "panda", "emoji": "🐼", "name": "功夫熊貓", "color": "#64748B"},
-    {"id": "bunny", "emoji": "🐰", "name": "跳跳兔", "color": "#FB7185"},
-    {"id": "frog", "emoji": "🐸", "name": "大眼蛙", "color": "#22C55E"},
-    {"id": "penguin", "emoji": "🐧", "name": "冰企鵝", "color": "#38BDF8"},
-    {"id": "bear", "emoji": "🐻", "name": "蜂蜜熊", "color": "#A16207"},
-    {"id": "lion", "emoji": "🦁", "name": "小獅王", "color": "#F59E0B"},
-    {"id": "hamster", "emoji": "🐹", "name": "圓圓鼠", "color": "#F472B6"},
+    {"id": "fox", "emoji": "🦊", "img": "/assets/chars/fox.jpg", "name": "陽光狐", "color": "#FF8C42"},
+    {"id": "cat", "emoji": "🐱", "img": "/assets/chars/cat.jpg", "name": "皇冠貓", "color": "#FFB703"},
+    {"id": "shiba", "emoji": "🐶", "img": "/assets/chars/shiba.jpg", "name": "元氣柴", "color": "#E09F3E"},
+    {"id": "panda", "emoji": "🐼", "img": "/assets/chars/panda.jpg", "name": "功夫熊貓", "color": "#64748B"},
+    {"id": "bunny", "emoji": "🐰", "img": "/assets/chars/bunny.jpg", "name": "星星兔", "color": "#FB7185"},
+    {"id": "frog", "emoji": "🐸", "img": "/assets/chars/frog.jpg", "name": "飛行蛙", "color": "#22C55E"},
+    {"id": "penguin", "emoji": "🐧", "img": "/assets/chars/penguin.jpg", "name": "圍巾企鵝", "color": "#38BDF8"},
+    {"id": "bear", "emoji": "🐻", "img": "/assets/chars/bear.jpg", "name": "船長熊", "color": "#A16207"},
+    {"id": "lion", "emoji": "🦁", "img": "/assets/chars/lion.jpg", "name": "小獅王", "color": "#F59E0B"},
+    {"id": "hamster", "emoji": "🐹", "img": "/assets/chars/hamster.jpg", "name": "抱星鼠", "color": "#F472B6"},
 ]
 
 BOT_NAMES = [
@@ -21,121 +22,91 @@ BOT_NAMES = [
 ]
 
 SKILLS = {
-    "turbo": {
-        "id": "turbo",
-        "name": "超級衝刺",
-        "emoji": "🚀",
-        "desc": "本回合移動步數 +3！",
-        "targetType": "self",
-        "tier": "simple",
-        "color": "#F59E0B",
-    },
-    "banana": {
-        "id": "banana",
-        "name": "香蕉皮陷阱",
-        "emoji": "🍌",
-        "desc": "在原地留下香蕉皮，敵人踩到滑倒扣15金幣並停步！",
-        "targetType": "self",
-        "tier": "simple",
-        "color": "#EAB308",
-    },
-    "shield": {
-        "id": "shield",
-        "name": "無敵護盾",
-        "emoji": "🛡️",
-        "desc": "本回合擋下敵人陷害並反彈，且免疫陷阱！",
-        "targetType": "self",
-        "tier": "simple",
-        "color": "#06B6D4",
-    },
-    "bomb": {
-        "id": "bomb",
-        "name": "隱形炸彈",
-        "emoji": "💣",
-        "desc": "丟向一名敵人，炸退2格並搶走20金幣！",
-        "targetType": "enemy",
-        "tier": "chaos",
-        "color": "#EF4444",
-    },
-    "swap": {
-        "id": "swap",
-        "name": "乾坤大挪移",
-        "emoji": "🔀",
-        "desc": "與指定敵人瞬間交換位置，搶寶神技！",
-        "targetType": "enemy",
-        "tier": "chaos",
-        "color": "#8B5CF6",
-    },
-    "freeze": {
-        "id": "freeze",
-        "name": "極速冰凍",
-        "emoji": "🧊",
-        "desc": "凍住敵人本回合無法移動，對方手機也會結冰！",
-        "targetType": "enemy",
-        "tier": "chaos",
-        "color": "#38BDF8",
-    },
-    "magnet": {
-        "id": "magnet",
-        "name": "磁力搶奪",
-        "emoji": "🧲",
-        "desc": "從指定敵人身上直接吸走25金幣！",
-        "targetType": "enemy",
-        "tier": "chaos",
-        "color": "#EC4899",
-    },
+    "turbo": {"id": "turbo", "name": "超級衝刺", "emoji": "🚀", "desc": "本回合骰子點數額外 +3 步！", "targetType": "self", "tier": "simple", "color": "#F59E0B"},
+    "banana": {"id": "banana", "name": "香蕉皮陷阱", "emoji": "🍌", "desc": "在腳下埋香蕉皮，敵人經過滑倒停步並噴 15 金幣！", "targetType": "self", "tier": "simple", "color": "#EAB308"},
+    "shield": {"id": "shield", "name": "無敵護盾", "emoji": "🛡️", "desc": "擋下本回合所有陷害與踩扁，還能碾過香蕉皮！", "targetType": "self", "tier": "simple", "color": "#06B6D4"},
+    "bomb": {"id": "bomb", "name": "巨型炸彈", "emoji": "💣", "desc": "轟飛指定敵人退後 2 格，並搶走 20 金幣！", "targetType": "enemy", "tier": "chaos", "color": "#EF4444"},
+    "swap": {"id": "swap", "name": "乾坤大挪移", "emoji": "🔀", "desc": "與指定敵人瞬間互換位置，搶寶箱神技！", "targetType": "enemy", "tier": "chaos", "color": "#8B5CF6"},
+    "freeze": {"id": "freeze", "name": "極速冰凍", "emoji": "🧊", "desc": "把敵人凍成冰磚本回合禁足，對方手機也會結冰！", "targetType": "enemy", "tier": "chaos", "color": "#38BDF8"},
+    "magnet": {"id": "magnet", "name": "磁力搶奪", "emoji": "🧲", "desc": "直接從指定敵人口袋吸走 25 金幣！", "targetType": "enemy", "tier": "chaos", "color": "#EC4899"},
 }
 
-# 24-tile isometric board layouts (gx, gy on an 8x8 grid)
-# All 3 maps share a clean 24-tile perimeter loop with distinct tile themes & events
-LOOP_COORDS = [
-    (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1),
-    (7, 2), (7, 3), (7, 4), (7, 5), (7, 6),
-    (7, 7), (6, 7), (5, 7), (4, 7), (3, 7), (2, 7), (1, 7),
-    (1, 6), (1, 5), (1, 4), (1, 3), (1, 2),
-]
+
+def create_island_graph():
+    nodes = []
+    for i in range(28):
+        ang = math.pi + (i / 28.0) * math.pi * 2.0
+        wobble = 1.0 + 0.05 * math.sin(i * 1.6)
+        wx = round(math.cos(ang) * 0.88 * wobble, 3)
+        wy = round(math.sin(ang) * 0.74 * wobble, 3)
+        nxt = [(i + 1) % 28]
+        fork_label = None
+        if i == 7:
+            nxt.append(28)
+            fork_label = "東灣吊橋捷徑"
+        elif i == 20:
+            nxt.append(32)
+            fork_label = "祭壇奪寶捷徑"
+        nodes.append({
+            "id": i, "wx": wx, "wy": wy, "next": nxt, "prev": (i + 27) % 28,
+            "zone": "main", "isFork": len(nxt) > 1, "forkLabel": fork_label,
+        })
+
+    east_pts = [(0.21, -0.44), (0.28, -0.14), (0.29, 0.17), (0.23, 0.46)]
+    for idx, (wx, wy) in enumerate(east_pts):
+        nid = 28 + idx
+        nodes.append({
+            "id": nid, "wx": wx, "wy": wy, "next": [17 if idx == 3 else nid + 1],
+            "prev": 7 if idx == 0 else nid - 1, "zone": "bridge", "isFork": False, "forkLabel": None,
+        })
+
+    west_pts = [(-0.35, 0.44), (-0.30, 0.14), (-0.31, -0.17), (-0.39, -0.45)]
+    for idx, (wx, wy) in enumerate(west_pts):
+        nid = 32 + idx
+        nodes.append({
+            "id": nid, "wx": wx, "wy": wy, "next": [4 if idx == 3 else nid + 1],
+            "prev": 20 if idx == 0 else nid - 1, "zone": "shrine", "isFork": False, "forkLabel": None,
+        })
+    return nodes
+
+
+BASE_GRAPH = create_island_graph()
 
 MAPS = {
     "island": {
-        "id": "island",
-        "name": "陽光黃金島",
-        "emoji": "🏝️",
-        "bg": "/assets/bg-island.jpg",
-        "accent": "#0EA5E9",
-        "desc": "金幣滿滿的經典海島棋盤，新手最容易上手！",
+        "id": "island", "name": "陽光黃金島", "emoji": "🏝️", "bg": "/assets/bg-island.jpg",
+        "accent": "#0EA5E9", "theme": "island", "desc": "36格雙吊橋海島棋盤，抄跨海木橋搶寶箱超刺激！",
         "tileTypes": [
-            "start", "coin", "normal", "item", "coin", "boost", "event",
-            "coin", "normal", "warp", "coin", "item",
-            "bonus", "coin", "event", "normal", "coin", "boost", "item",
-            "coin", "normal", "warp", "event", "coin"
+            "start", "coin", "normal", "item", "coin", "boost", "event", "fork",
+            "coin", "normal", "item", "coin", "warp", "coin", "bonus", "item",
+            "coin", "normal", "boost", "event", "fork", "coin", "item", "normal",
+            "coin", "event", "boost", "coin",
+            "item", "bonus", "coin", "boost",
+            "coin", "bonus", "item", "event",
         ],
     },
     "lava": {
-        "id": "lava",
-        "name": "熔岩糖果廠",
-        "emoji": "🌋",
-        "bg": "/assets/bg-lava.jpg",
-        "accent": "#F97316",
-        "desc": "超多加速帶、傳送門與隨機事件，戰況瞬間翻盤！",
+        "id": "lava", "name": "熔岩糖果廠", "emoji": "🌋", "bg": "/assets/bg-lava.jpg",
+        "accent": "#F97316", "theme": "lava", "desc": "雙鐵橋火山工廠！超多加速帶、傳送陣與高倍金幣！",
         "tileTypes": [
-            "start", "boost", "event", "item", "coin", "warp", "event",
-            "boost", "item", "coin", "event", "warp",
-            "bonus", "boost", "item", "event", "coin", "warp", "event",
-            "boost", "coin", "item", "event", "coin"
+            "start", "boost", "event", "item", "coin", "warp", "item", "fork",
+            "boost", "coin", "event", "item", "bonus", "boost", "event", "warp",
+            "coin", "item", "boost", "coin", "fork", "event", "item", "boost",
+            "coin", "warp", "event", "coin",
+            "boost", "bonus", "event", "item",
+            "item", "bonus", "warp", "boost",
         ],
     },
     "ice": {
-        "id": "ice",
-        "name": "極地冰雪國",
-        "emoji": "❄️",
-        "bg": "/assets/bg-ice.jpg",
-        "accent": "#38BDF8",
-        "desc": "冰晶寶箱與高分金幣格齊聚，搶寶大戰一觸即發！",
+        "id": "ice", "name": "極地冰雪國", "emoji": "❄️", "bg": "/assets/bg-ice.jpg",
+        "accent": "#38BDF8", "theme": "ice", "desc": "冰晶雙滑道雪島，滿滿寶箱與大獎格等你來踩扁對手！",
         "tileTypes": [
-            "start", "coin", "boost", "item", "bonus", "normal", "event",
-            "coin", "warp", "item", "coin", "boost",
-            "bonus", "coin", "event", "item", "coin", "boost", "warp",
-            "coin", "bonus", "item", "event", "coin"
+            "start", "coin", "boost", "item", "bonus", "normal", "event", "fork",
+            "coin", "item", "warp", "coin", "boost", "bonus", "coin", "item",
+            "event", "coin", "boost", "item", "fork", "coin", "bonus", "event",
+            "item", "coin", "warp", "coin",
+            "coin", "bonus", "item", "bonus",
+            "boost", "bonus", "coin", "item",
         ],
     },
 }
@@ -143,80 +114,55 @@ MAPS = {
 
 def build_tiles(map_id):
     m = MAPS.get(map_id, MAPS["island"])
-    tiles = []
-    for i, (gx, gy) in enumerate(LOOP_COORDS):
-        tiles.append({
-            "id": i,
-            "gx": gx,
-            "gy": gy,
-            "type": m["tileTypes"][i],
-        })
-    return tiles
+    return [{**node, "type": m["tileTypes"][i]} for i, node in enumerate(BASE_GRAPH)]
 
 
 class GameRoom:
     def __init__(self):
         self.room_code = str(random.randint(1000, 9999))
-        self.phase = "lobby"  # lobby | planning | resolving | round_over | series_over
+        self.phase = "lobby"
         self.paused = False
         self.pause_remaining = 0.0
-
-        # Configurable host settings
         self.settings = {
-            "mapId": "island",
-            "winMode": "party",      # coins | distance | treasures | party
-            "maxRounds": 8,          # 5 | 8 | 12
-            "turnSeconds": 18,       # 15 | 18 | 25
-            "skillTier": "simple",   # simple | chaos
-            "bestOf": 3,             # 1 | 3 | 5
+            "mapId": "island", "winMode": "party", "maxRounds": 8,
+            "turnSeconds": 15, "skillTier": "simple", "bestOf": 3,
         }
-
         self.series_score = {"red": 0, "blue": 0}
         self.match_number = 1
-
-        # Match runtime state
         self.round = 0
         self.phase_ends_at = 0.0
         self.tiles = build_tiles(self.settings["mapId"])
-        self.treasures = []      # list of tile ids with active treasure chests
-        self.traps = {}          # tile_id -> {"ownerId", "ownerTeam", "type": "banana"}
-        self.players = {}        # player_id -> dict
-        self.turn_events = []    # event script for host animation during resolving
+        self.treasures = []
+        self.traps = {}
+        self.players = {}
+        self.turn_events = []
+        self.wanted_player_id = None
+        self.active_party_banner = None
         self.last_match_summary = None
         self.state_version = 1
 
     def get_available_skills(self):
-        tier = self.settings["skillTier"]
-        if tier == "simple":
+        if self.settings["skillTier"] == "simple":
             return [s for s in SKILLS.values() if s["tier"] == "simple"]
         return list(SKILLS.values())
 
-    def deal_move_cards(self):
-        return [{"value": 0, "label": "幸運骰子 (1~6)", "isDice": True}]
-
     def deal_initial_skills(self):
         pool = self.get_available_skills()
-        chosen = random.sample(pool, k=min(2, len(pool)))
-        return [s["id"] for s in chosen]
+        return [s["id"] for s in random.sample(pool, k=min(2, len(pool)))]
 
     def grant_random_skill(self, player):
         if len(player["skills"]) >= 3:
             return None
-        pool = self.get_available_skills()
-        s = random.choice(pool)
+        s = random.choice(self.get_available_skills())
         player["skills"].append(s["id"])
         return s
 
     def add_player(self, name, team=None, avatar_id=None, is_bot=False):
         name = (name or "").strip()[:12] or f"玩家{len(self.players)+1}"
-        # Auto-balance team if not specified
         red_cnt = sum(1 for p in self.players.values() if p["team"] == "red")
         blue_cnt = sum(1 for p in self.players.values() if p["team"] == "blue")
         if team not in ("red", "blue"):
-            if red_cnt == blue_cnt:
-                team = random.choice(["red", "blue"])
-            else:
-                team = "red" if red_cnt < blue_cnt else "blue"
+            team = random.choice(["red", "blue"]) if red_cnt == blue_cnt else ("red" if red_cnt < blue_cnt else "blue")
 
         used_avatars = {p["avatar"]["id"] for p in self.players.values()}
         avatar = next((a for a in AVATARS if a["id"] == avatar_id), None)
@@ -226,24 +172,11 @@ class GameRoom:
 
         pid = ("bot_" if is_bot else "p_") + uuid.uuid4().hex[:8]
         self.players[pid] = {
-            "id": pid,
-            "name": name,
-            "team": team,
-            "avatar": avatar,
-            "isBot": is_bot,
-            "pos": 0,
-            "coins": 20,
-            "treasures": 0,
-            "steps": 0,
-            "laps": 0,
-            "skills": self.deal_initial_skills(),
-            "moveCards": self.deal_move_cards(),
-            "action": None,         # {"moveIdx": 0, "skillId": None, "targetId": None}
-            "ready": False,
-            "frozen": False,        # ice overlay on phone!
-            "shielded": False,
-            "sabotageCount": 0,
-            "hitCount": 0,
+            "id": pid, "name": name, "team": team, "avatar": avatar, "isBot": is_bot,
+            "pos": 0, "turnStartPos": 0, "coins": 20, "treasures": 0, "steps": 0, "laps": 0,
+            "skills": self.deal_initial_skills(), "routePref": "shortcut",
+            "action": None, "ready": False, "frozen": False, "shielded": False,
+            "sabotageCount": 0, "hitCount": 0, "stompCount": 0,
         }
         self.state_version += 1
         return self.players[pid]
@@ -275,8 +208,8 @@ class GameRoom:
         for team in ("red", "blue"):
             cur = sum(1 for p in self.players.values() if p["team"] == team)
             while cur < target_per_team:
-                avail_names = [n for n in BOT_NAMES if n not in used_names]
-                bname = random.choice(avail_names) if avail_names else f"機器人{cur+1}"
+                avail = [n for n in BOT_NAMES if n not in used_names]
+                bname = random.choice(avail) if avail else f"機器人{cur+1}"
                 used_names.add(bname)
                 self.add_player(bname, team=team, is_bot=True)
                 cur += 1
@@ -307,7 +240,6 @@ class GameRoom:
         if self.settings["mapId"] not in MAPS:
             self.settings["mapId"] = "island"
         self.tiles = build_tiles(self.settings["mapId"])
-        # Refresh lobby player skills to match tier
         for p in self.players.values():
             p["skills"] = self.deal_initial_skills()
         self.state_version += 1
@@ -318,6 +250,8 @@ class GameRoom:
         self.phase = "lobby"
         self.round = 0
         self.paused = False
+        self.wanted_player_id = None
+        self.active_party_banner = None
         self.last_match_summary = None
         self.state_version += 1
 
@@ -327,8 +261,22 @@ class GameRoom:
         self.paused = False
         self.state_version += 1
 
+    def is_fever_time(self):
+        return self.round >= max(2, self.settings["maxRounds"] - 1)
+
+    def spawn_treasures(self, desired_count=3):
+        occupied = set(self.treasures)
+        player_pos = {p["pos"] for p in self.players.values()}
+        bridge_cands = [t["id"] for t in self.tiles if t["zone"] != "main" and t["id"] not in occupied and t["id"] not in player_pos]
+        main_cands = [t["id"] for t in self.tiles if t["id"] != 0 and t["zone"] == "main" and t["id"] not in occupied and t["id"] not in player_pos]
+        while len(self.treasures) < desired_count and (bridge_cands or main_cands):
+            use_bridge = bool(bridge_cands) and (random.random() < 0.55 or not main_cands)
+            pool = bridge_cands if use_bridge else main_cands
+            pick_id = random.choice(pool)
+            pool.remove(pick_id)
+            self.treasures.append(pick_id)
+
     def start_match(self):
-        # Ensure at least 1 player per team (auto-add 1 bot if empty)
         if not self.players:
             self.fill_bots(3)
         else:
@@ -336,70 +284,59 @@ class GameRoom:
                 self.add_player("紅隊小幫手", team="red", is_bot=True)
             if not any(p["team"] == "blue" for p in self.players.values()):
                 self.add_player("藍隊小幫手", team="blue", is_bot=True)
-
         self.tiles = build_tiles(self.settings["mapId"])
         self.round = 0
         self.paused = False
         self.traps = {}
         self.treasures = []
         self.turn_events = []
+        self.wanted_player_id = None
+        self.active_party_banner = None
         self.last_match_summary = None
-
         for p in self.players.values():
-            p["pos"] = 0
-            p["coins"] = 20
-            p["treasures"] = 0
-            p["steps"] = 0
-            p["laps"] = 0
-            p["skills"] = self.deal_initial_skills()
-            p["action"] = None
-            p["ready"] = False
-            p["frozen"] = False
-            p["shielded"] = False
-            p["sabotageCount"] = 0
-            p["hitCount"] = 0
-
-        self.spawn_treasures(2)
+            p.update({
+                "pos": 0, "turnStartPos": 0, "coins": 20, "treasures": 0, "steps": 0, "laps": 0,
+                "skills": self.deal_initial_skills(), "routePref": "shortcut",
+                "action": None, "ready": False, "frozen": False, "shielded": False,
+                "sabotageCount": 0, "hitCount": 0, "stompCount": 0,
+            })
+        self.spawn_treasures(3)
         self.start_next_round()
-
-    def spawn_treasures(self, desired_count=2):
-        occupied = set(self.treasures)
-        player_pos = {p["pos"] for p in self.players.values()}
-        candidates = [
-            t["id"] for t in self.tiles
-            if t["id"] != 0 and t["id"] not in occupied and t["id"] not in player_pos
-        ]
-        while len(self.treasures) < desired_count and candidates:
-            pick = random.choice(candidates)
-            candidates.remove(pick)
-            self.treasures.append(pick)
-
-    def is_fever_time(self):
-        return self.round >= max(2, self.settings["maxRounds"] - 1)
 
     def start_next_round(self):
         self.round += 1
         if self.round > self.settings["maxRounds"]:
             self.finish_match()
             return
-
         self.phase = "planning"
         self.paused = False
         self.phase_ends_at = time.time() + self.settings["turnSeconds"]
         self.turn_events = []
+        self.active_party_banner = None
 
-        # Fever time puts 3 treasures on the board!
-        self.spawn_treasures(3 if self.is_fever_time() else 2)
+        if self.round in (3, 6):
+            sorted_p = sorted(self.players.values(), key=lambda x: x["treasures"] * 30 + x["coins"], reverse=True)
+            if sorted_p:
+                self.wanted_player_id = sorted_p[0]["id"]
+                self.active_party_banner = f"🎯 頭號通緝令！本回合炸到或踩扁【{sorted_p[0]['name']}】賞金雙倍！"
+        elif self.round == 4:
+            self.wanted_player_id = None
+            self.spawn_treasures(5)
+            self.active_party_banner = "🌠 流星寶箱大空投！吊橋捷徑出現大量超級寶箱！"
+        else:
+            self.wanted_player_id = None
+
+        self.spawn_treasures(4 if self.is_fever_time() else 3)
+        if self.is_fever_time() and not self.active_party_banner:
+            self.active_party_banner = "🔥 FEVER TIME 狂熱最後衝刺！所有金幣＆寶箱獎勵 ×2！"
 
         for p in self.players.values():
-            p["moveCards"] = self.deal_move_cards()
+            p["turnStartPos"] = p["pos"]
             p["action"] = None
             p["ready"] = False
             p["shielded"] = False
-            # Give a free skill every 2 rounds if empty so everyone can sabotage!
-            if len(p["skills"]) == 0:
+            if not p["skills"]:
                 self.grant_random_skill(p)
-
         self.state_version += 1
 
     def toggle_pause(self):
@@ -414,13 +351,13 @@ class GameRoom:
             self.phase_ends_at = now + self.pause_remaining
         self.state_version += 1
 
-    def submit_action(self, pid, move_idx=0, skill_id=None, target_id=None):
+    def submit_action(self, pid, route_pref="shortcut", skill_id=None, target_id=None):
         if self.phase != "planning":
             return False
         p = self.players.get(pid)
         if not p:
             return False
-        move_idx = max(0, min(len(p["moveCards"]) - 1, int(move_idx)))
+        p["routePref"] = "main" if route_pref == "main" else "shortcut"
         if skill_id and skill_id not in p["skills"]:
             skill_id = None
         if skill_id:
@@ -432,16 +369,10 @@ class GameRoom:
             else:
                 target_id = pid
         rolled = random.randint(1, 6)
-        p["action"] = {
-            "moveIdx": 0,
-            "rolled": rolled,
-            "skillId": skill_id,
-            "targetId": target_id,
-        }
+        p["action"] = {"rolled": rolled, "routePref": p["routePref"], "skillId": skill_id, "targetId": target_id}
         p["ready"] = True
         self.state_version += 1
 
-        # If all human players are ready, resolve immediately!
         humans = [pl for pl in self.players.values() if not pl["isBot"]]
         if humans and all(pl["ready"] for pl in humans):
             self.resolve_turn()
@@ -456,213 +387,152 @@ class GameRoom:
         return False
 
     def choose_bot_action(self, bot):
-        # 65% chance bot uses a skill if it has one
         skill_id = None
         target_id = None
         if bot["skills"] and random.random() < 0.65:
             skill_id = random.choice(bot["skills"])
-            sk = SKILLS[skill_id]
-            if sk["targetType"] == "enemy":
+            if SKILLS[skill_id]["targetType"] == "enemy":
                 enemies = [e for e in self.players.values() if e["team"] != bot["team"]]
                 if enemies:
-                    enemies.sort(key=lambda e: e["treasures"] * 30 + e["coins"], reverse=True)
+                    enemies.sort(key=lambda e: (100 if e["id"] == self.wanted_player_id else 0) + e["treasures"] * 30 + e["coins"], reverse=True)
                     target_id = enemies[0]["id"]
             else:
                 target_id = bot["id"]
-
-        bot["action"] = {"moveIdx": 0, "rolled": random.randint(1, 6), "skillId": skill_id, "targetId": target_id}
+        rpref = "shortcut" if random.random() < 0.7 else "main"
+        bot["routePref"] = rpref
+        bot["action"] = {"rolled": random.randint(1, 6), "routePref": rpref, "skillId": skill_id, "targetId": target_id}
         bot["ready"] = True
+
+    def step_next_tile(self, cur_id, route_pref):
+        node = self.tiles[cur_id]
+        if len(node["next"]) > 1 and route_pref == "shortcut":
+            return node["next"][1]
+        return node["next"][0]
+
+    def step_prev_tile(self, cur_id, steps_back=2):
+        cur = cur_id
+        for _ in range(steps_back):
+            cur = self.tiles[cur]["prev"]
+        return cur
 
     def resolve_turn(self):
         if self.phase != "planning":
             return
         self.phase = "resolving"
-        board_len = len(self.tiles)
         mult = 2 if self.is_fever_time() else 1
         events = []
 
-        # Fill missing actions (bots + AFK humans)
         for p in self.players.values():
+            p["turnStartPos"] = p["pos"]
             if not p["action"]:
                 if p["isBot"]:
                     self.choose_bot_action(p)
                 else:
-                    p["action"] = {"moveIdx": 0, "rolled": random.randint(1, 6), "skillId": None, "targetId": None}
+                    p["action"] = {"rolled": random.randint(1, 6), "routePref": p["routePref"], "skillId": None, "targetId": None}
                     p["ready"] = True
 
-        # Snapshot turn order (randomized for fairness)
         order = list(self.players.values())
         random.shuffle(order)
 
-        # 1. Shields first
         for p in order:
-            act = p["action"]
-            if act["skillId"] == "shield" and "shield" in p["skills"]:
+            if p["action"]["skillId"] == "shield" and "shield" in p["skills"]:
                 p["skills"].remove("shield")
                 p["shielded"] = True
-                events.append({
-                    "type": "shield",
-                    "actorId": p["id"],
-                    "text": f"🛡️ {p['name']} 開啟了【無敵護盾】！",
-                })
+                events.append({"type": "shield", "actorId": p["id"], "focusTile": p["pos"], "durationMs": 750, "text": f"🛡️ {p['name']} 開啟【無敵護盾】！"})
 
-        # 2. Sabotage & Self Skills
         turbo_bonus = {}
-        frozen_this_turn = set()
+        frozen_now = set()
         for p in order:
-            act = p["action"]
-            sid = act["skillId"]
+            sid = p["action"]["skillId"]
             if not sid or sid == "shield" or sid not in p["skills"]:
                 continue
             p["skills"].remove(sid)
-            tid = act["targetId"]
+            tid = p["action"]["targetId"]
             target = self.players.get(tid) if tid else None
 
             if sid == "turbo":
                 turbo_bonus[p["id"]] = 3
-                events.append({
-                    "type": "turbo",
-                    "actorId": p["id"],
-                    "text": f"🚀 {p['name']} 啟動【超級衝刺】步數 +3！",
-                })
+                events.append({"type": "turbo", "actorId": p["id"], "focusTile": p["pos"], "durationMs": 700, "text": f"🚀 {p['name']} 發動【超級衝刺】步數 +3！"})
             elif sid == "banana":
-                self.traps[p["pos"]] = {
-                    "ownerId": p["id"],
-                    "ownerTeam": p["team"],
-                    "type": "banana",
-                }
-                events.append({
-                    "type": "trap_place",
-                    "actorId": p["id"],
-                    "tileId": p["pos"],
-                    "text": f"🍌 {p['name']} 在格子上偷放了【香蕉皮】！",
-                })
+                self.traps[p["pos"]] = {"ownerId": p["id"], "ownerTeam": p["team"], "type": "banana"}
+                events.append({"type": "trap_place", "actorId": p["id"], "tileId": p["pos"], "focusTile": p["pos"], "durationMs": 800, "text": f"🍌 {p['name']} 在地上偷放了【香蕉皮】！"})
             elif target and target["id"] != p["id"]:
-                # Check if target has shield -> REFLECT!
                 if target["shielded"]:
-                    events.append({
-                        "type": "reflect",
-                        "actorId": p["id"],
-                        "targetId": target["id"],
-                        "skillId": sid,
-                        "text": f"🛡️ {target['name']} 的護盾完美擋下 {p['name']} 的【{SKILLS[sid]['name']}】！",
-                    })
+                    events.append({"type": "reflect", "actorId": p["id"], "targetId": target["id"], "skillId": sid, "fromTile": p["pos"], "focusTile": target["pos"], "durationMs": 1300, "text": f"🛡️ {target['name']} 完美擋下 {p['name']} 的【{SKILLS[sid]['name']}】！"})
                     continue
-
                 p["sabotageCount"] += 1
                 target["hitCount"] += 1
+                is_wanted = target["id"] == self.wanted_player_id
+                bmult = 2 if is_wanted else 1
+                btag = "（🎯通緝賞金雙倍！）" if is_wanted else ""
 
                 if sid == "bomb":
-                    steal = min(target["coins"], 20)
+                    steal = min(target["coins"], 20 * bmult)
                     target["coins"] -= steal
-                    p["coins"] += steal
+                    p["coins"] += steal + (15 if is_wanted else 0)
                     old_pos = target["pos"]
-                    target["pos"] = (target["pos"] - 2) % board_len
-                    events.append({
-                        "type": "bomb",
-                        "actorId": p["id"],
-                        "targetId": target["id"],
-                        "fromTile": old_pos,
-                        "toTile": target["pos"],
-                        "amount": steal,
-                        "text": f"💣 {p['name']} 用炸彈把 {target['name']} 轟退2格並搶走 {steal} 金幣！",
-                    })
+                    target["pos"] = self.step_prev_tile(old_pos, 2)
+                    events.append({"type": "bomb", "actorId": p["id"], "targetId": target["id"], "fromTile": p["pos"], "victimFrom": old_pos, "toTile": target["pos"], "focusTile": target["pos"], "amount": steal, "durationMs": 1650, "text": f"💣 {p['name']} 炸飛了 {target['name']}！搶走 {steal} 🪙{btag}"})
                 elif sid == "swap":
                     p_old, t_old = p["pos"], target["pos"]
                     p["pos"], target["pos"] = t_old, p_old
-                    events.append({
-                        "type": "swap",
-                        "actorId": p["id"],
-                        "targetId": target["id"],
-                        "actorTo": p["pos"],
-                        "targetTo": target["pos"],
-                        "text": f"🔀 {p['name']} 發動【乾坤大挪移】跟 {target['name']} 交換位置！",
-                    })
+                    events.append({"type": "swap", "actorId": p["id"], "targetId": target["id"], "actorFrom": p_old, "actorTo": p["pos"], "targetTo": target["pos"], "focusTile": p["pos"], "durationMs": 1550, "text": f"🔀 {p['name']} 與 {target['name']} 瞬間交換位置！"})
                 elif sid == "freeze":
-                    frozen_this_turn.add(target["id"])
+                    frozen_now.add(target["id"])
                     target["frozen"] = True
-                    events.append({
-                        "type": "freeze",
-                        "actorId": p["id"],
-                        "targetId": target["id"],
-                        "text": f"🧊 {p['name']} 冰凍了 {target['name']}！快狂點手機敲冰塊！",
-                    })
+                    if is_wanted:
+                        p["coins"] += 20
+                    events.append({"type": "freeze", "actorId": p["id"], "targetId": target["id"], "fromTile": p["pos"], "focusTile": target["pos"], "durationMs": 1450, "text": f"🧊 {p['name']} 把 {target['name']} 凍成冰磚！{btag}"})
                 elif sid == "magnet":
-                    steal = min(target["coins"], 25)
+                    steal = min(target["coins"], 25 * bmult)
                     target["coins"] -= steal
                     p["coins"] += steal
-                    events.append({
-                        "type": "magnet",
-                        "actorId": p["id"],
-                        "targetId": target["id"],
-                        "amount": steal,
-                        "text": f"🧲 {p['name']} 用磁鐵從 {target['name']} 身上吸走 {steal} 金幣！",
-                    })
+                    events.append({"type": "magnet", "actorId": p["id"], "targetId": target["id"], "fromTile": target["pos"], "focusTile": p["pos"], "amount": steal, "durationMs": 1400, "text": f"🧲 {p['name']} 吸走 {target['name']} {steal} 🪙！{btag}"})
 
-        # 3. Movement Phase
         for p in order:
-            if p["id"] in frozen_this_turn:
-                events.append({
-                    "type": "frozen_skip",
-                    "actorId": p["id"],
-                    "text": f"🥶 {p['name']} 被凍成冰棒，這回合原地發抖！",
-                })
+            if p["id"] in frozen_now:
+                events.append({"type": "frozen_skip", "actorId": p["id"], "focusTile": p["pos"], "durationMs": 900, "text": f"🥶 {p['name']} 被凍在冰磚裡動彈不得！"})
                 continue
-
-            # Clear old freeze if they didn't tap it off
             p["frozen"] = False
-
-            act = p["action"]
-            base_steps = act.get("rolled") or random.randint(1, 6)
-            total_steps = base_steps + turbo_bonus.get(p["id"], 0)
-            path = []
+            base = p["action"].get("rolled") or random.randint(1, 6)
+            bonus = turbo_bonus.get(p["id"], 0)
+            total = base + bonus
             start_pos = p["pos"]
+            path = []
+            sub_events = []
+            dramatic = False
             hit_trap = False
 
-            for s in range(total_steps):
-                nxt = (p["pos"] + 1) % board_len
+            for _ in range(total):
+                prev_node = self.tiles[p["pos"]]
+                nxt = self.step_next_tile(p["pos"], p["action"]["routePref"])
+                if prev_node["isFork"] and p["action"]["routePref"] == "shortcut":
+                    sub_events.append({"type": "fork_shortcut", "tileId": nxt, "text": f"🌉 {p['name']} 衝上吊橋捷徑！"})
                 p["pos"] = nxt
                 p["steps"] += 1
                 path.append(nxt)
 
-                # Passed start -> Lap Bonus!
                 if nxt == 0:
                     p["laps"] += 1
-                    lap_coins = 25 * mult
-                    p["coins"] += lap_coins
-                    events.append({
-                        "type": "lap",
-                        "actorId": p["id"],
-                        "tileId": 0,
-                        "amount": lap_coins,
-                        "text": f"🏁 {p['name']} 跑完第 {p['laps']} 圈！獲得 {lap_coins} 金幣獎勵！",
-                    })
+                    lc = 30 * mult
+                    p["coins"] += lc
+                    dramatic = True
+                    sub_events.append({"type": "lap", "tileId": 0, "amount": lc, "text": f"🏁 {p['name']} 完成第 {p['laps']} 圈！+{lc} 🪙"})
 
-                # Check Treasure Chest while passing/landing!
                 if nxt in self.treasures:
                     self.treasures.remove(nxt)
                     p["treasures"] += 1
-                    t_coins = 20 * mult
-                    p["coins"] += t_coins
-                    events.append({
-                        "type": "treasure",
-                        "actorId": p["id"],
-                        "tileId": nxt,
-                        "amount": t_coins,
-                        "text": f"🎁 {p['name']} 搶到超級寶箱！寶箱 +1、金幣 +{t_coins}！",
-                    })
-                    self.spawn_treasures(3 if self.is_fever_time() else 2)
+                    tc = 25 * mult
+                    p["coins"] += tc
+                    dramatic = True
+                    sub_events.append({"type": "treasure", "tileId": nxt, "amount": tc, "text": f"🎁 {p['name']} 奪得超級寶箱！+{tc} 🪙"})
+                    self.spawn_treasures(4 if self.is_fever_time() else 3)
 
-                # Check enemy trap
                 if nxt in self.traps and self.traps[nxt]["ownerTeam"] != p["team"]:
                     trap = self.traps.pop(nxt)
+                    dramatic = True
                     if p["shielded"]:
-                        events.append({
-                            "type": "trap_block",
-                            "actorId": p["id"],
-                            "tileId": nxt,
-                            "text": f"🛡️ {p['name']} 靠護盾直接碾過香蕉皮！",
-                        })
+                        sub_events.append({"type": "trap_block", "tileId": nxt, "text": f"🛡️ {p['name']} 靠護盾撞飛香蕉皮！"})
                     else:
                         loss = min(p["coins"], 15)
                         p["coins"] -= loss
@@ -670,116 +540,79 @@ class GameRoom:
                         owner = self.players.get(trap["ownerId"])
                         if owner:
                             owner["sabotageCount"] += 1
-                        events.append({
-                            "type": "trap_hit",
-                            "actorId": p["id"],
-                            "tileId": nxt,
-                            "amount": loss,
-                            "text": f"🍌 哎呀！{p['name']} 踩到香蕉皮滑倒，噴掉 {loss} 金幣！",
-                        })
+                            owner["coins"] += loss
+                        sub_events.append({"type": "trap_hit", "tileId": nxt, "amount": loss, "text": f"🍌 {p['name']} 踩到香蕉皮滑倒！-{loss} 🪙"})
                         hit_trap = True
                         break
 
-            events.append({
-                "type": "move",
-                "actorId": p["id"],
-                "fromTile": start_pos,
-                "path": path,
-                "steps": len(path),
-                "isDice": True,
-                "rolled": base_steps,
-                "text": f"🎲 {p['name']} 擲出 {base_steps} 點，前進 {len(path)} 格！",
-            })
-
             if not hit_trap:
-                tile = self.tiles[p["pos"]]
-                ttype = tile["type"]
-                if ttype == "coin":
-                    gain = 15 * mult
-                    p["coins"] += gain
-                    events.append({
-                        "type": "tile_coin",
-                        "actorId": p["id"],
-                        "tileId": p["pos"],
-                        "amount": gain,
-                        "text": f"🪙 {p['name']} 踩到金幣格，+{gain} 金幣！",
-                    })
-                elif ttype == "bonus":
-                    gain = 30 * mult
-                    p["coins"] += gain
-                    events.append({
-                        "type": "tile_bonus",
-                        "actorId": p["id"],
-                        "tileId": p["pos"],
-                        "amount": gain,
-                        "text": f"🌟 {p['name']} 踩中黃金大獎格，+{gain} 金幣！",
-                    })
-                elif ttype == "item":
+                others_here = [o for o in self.players.values() if o["id"] != p["id"] and o["pos"] == p["pos"]]
+                for other in others_here:
+                    if other["team"] != p["team"]:
+                        dramatic = True
+                        if other["shielded"]:
+                            sub_events.append({"type": "reflect", "tileId": p["pos"], "targetId": other["id"], "text": f"🛡️ {other['name']} 護盾彈開了 {p['name']} 的踩踏！"})
+                        else:
+                            is_w = other["id"] == self.wanted_player_id
+                            steal = min(other["coins"], 30 if is_w else 15)
+                            other["coins"] -= steal
+                            p["coins"] += steal
+                            p["stompCount"] += 1
+                            p["sabotageCount"] += 1
+                            other["hitCount"] += 1
+                            sub_events.append({"type": "stomp", "tileId": p["pos"], "targetId": other["id"], "amount": steal, "text": f"👟 {p['name']} 一屁股踩扁 {other['name']}！搶走 {steal} 🪙{'（🎯賞金雙倍！）' if is_w else ''}"})
+                    else:
+                        gift = 10 * mult
+                        p["coins"] += gift
+                        other["coins"] += gift
+                        sub_events.append({"type": "highfive", "tileId": p["pos"], "targetId": other["id"], "amount": gift, "text": f"🙌 {p['name']} 與隊友 {other['name']} 擊掌歡呼！各 +{gift} 🪙"})
+
+                tt = self.tiles[p["pos"]]["type"]
+                if tt == "coin":
+                    g = 15 * mult; p["coins"] += g
+                    sub_events.append({"type": "tile_coin", "tileId": p["pos"], "amount": g, "text": f"🪙 {p['name']} 獲得 +{g} 金幣！"})
+                elif tt == "bonus":
+                    g = 35 * mult; p["coins"] += g; dramatic = True
+                    sub_events.append({"type": "tile_bonus", "tileId": p["pos"], "amount": g, "text": f"🌟 {p['name']} 踩中祭壇大獎！+{g} 🪙"})
+                elif tt == "item":
                     sk = self.grant_random_skill(p)
                     if sk:
-                        events.append({
-                            "type": "tile_item",
-                            "actorId": p["id"],
-                            "tileId": p["pos"],
-                            "text": f"🎴 {p['name']} 抽到了道具卡【{sk['emoji']}{sk['name']}】！",
-                        })
-                elif ttype == "boost":
-                    extra = 2
-                    p["pos"] = (p["pos"] + extra) % board_len
-                    p["steps"] += extra
-                    events.append({
-                        "type": "tile_boost",
-                        "actorId": p["id"],
-                        "toTile": p["pos"],
-                        "text": f"⚡ {p['name']} 踩上加速帶，再衝刺 +2 格！",
-                    })
-                elif ttype == "warp":
-                    dest = (p["pos"] + 12) % board_len
-                    p["pos"] = dest
-                    events.append({
-                        "type": "tile_warp",
-                        "actorId": p["id"],
-                        "toTile": dest,
-                        "text": f"🌀 {p['name']} 掉進傳送門，瞬移到棋盤對面！",
-                    })
-                elif ttype == "event":
-                    roll = random.choice(["rain", "gift", "slip"])
+                        sub_events.append({"type": "tile_item", "tileId": p["pos"], "text": f"🎴 {p['name']} 抽到【{sk['emoji']}{sk['name']}】！"})
+                elif tt == "boost":
+                    b1 = self.step_next_tile(p["pos"], p["action"]["routePref"])
+                    b2 = self.step_next_tile(b1, p["action"]["routePref"])
+                    path.extend([b1, b2])
+                    p["pos"] = b2; p["steps"] += 2
+                    sub_events.append({"type": "tile_boost", "tileId": p["pos"], "text": f"⚡ {p['name']} 踩上加速帶連衝 +2 格！"})
+                elif tt == "warp":
+                    dest = (p["pos"] + 14) % 28
+                    p["pos"] = dest; dramatic = True
+                    sub_events.append({"type": "tile_warp", "toTile": dest, "text": f"🌀 {p['name']} 躍入傳送陣瞬移過海！"})
+                elif tt == "event":
+                    roll = random.choice(["rain", "gift", "crab"])
                     if roll == "rain":
-                        gain = 20 * mult
-                        p["coins"] += gain
-                        events.append({
-                            "type": "event_good",
-                            "actorId": p["id"],
-                            "tileId": p["pos"],
-                            "amount": gain,
-                            "text": f"🎉 隨機事件！天降金幣雨，{p['name']} 撿到 {gain} 金幣！",
-                        })
+                        g = 25 * mult; p["coins"] += g
+                        sub_events.append({"type": "event_good", "tileId": p["pos"], "amount": g, "text": f"🎉 天降金幣雨！{p['name']} 撿到 {g} 🪙"})
                     elif roll == "gift":
                         sk = self.grant_random_skill(p)
-                        msg = f"🎁 隨機事件！{p['name']} 撿到神秘道具【{sk['name']}】！" if sk else f"🎁 隨機事件！{p['name']} 獲得 15 金幣！"
                         if not sk:
                             p["coins"] += 15
-                        events.append({
-                            "type": "event_good",
-                            "actorId": p["id"],
-                            "tileId": p["pos"],
-                            "text": msg,
-                        })
+                        sub_events.append({"type": "event_good", "tileId": p["pos"], "text": f"🎁 {p['name']} 撿到神秘技能【{sk['name']}】！" if sk else f"🎁 {p['name']} 獲得 +15 🪙"})
                     else:
-                        loss = min(p["coins"], 10)
-                        p["coins"] -= loss
-                        events.append({
-                            "type": "event_bad",
-                            "actorId": p["id"],
-                            "tileId": p["pos"],
-                            "amount": loss,
-                            "text": f"🦀 隨機事件！小螃蟹夾走 {p['name']} {loss} 金幣！",
-                        })
+                        l = min(p["coins"], 12); p["coins"] -= l
+                        sub_events.append({"type": "event_bad", "tileId": p["pos"], "amount": l, "text": f"🦀 巨無霸螃蟹夾走 {p['name']} {l} 🪙！"})
+
+            headline = sub_events[-1]["text"] if sub_events else f"🎲 {p['name']} 擲出 {base}{f'+{bonus}' if bonus else ''} 點前進！"
+            dur = 1850 if dramatic else 950
+            events.append({
+                "type": "move_turn", "actorId": p["id"], "rolled": base, "bonus": bonus,
+                "fromTile": start_pos, "path": path, "finalTile": p["pos"],
+                "subEvents": sub_events, "dramatic": dramatic, "durationMs": dur, "text": headline,
+            })
 
         self.turn_events = events
-        juicy_cnt = sum(1 for e in events if e["type"] != "move")
-        resolve_dur = min(14.0, max(8.5, 4.0 + juicy_cnt * 1.25))
-        self.phase_ends_at = time.time() + resolve_dur
+        total_ms = sum(e.get("durationMs", 1000) for e in events) + 900
+        self.phase_ends_at = time.time() + min(22.0, max(8.0, total_ms / 1000.0))
         self.state_version += 1
 
     def compute_team_scores(self):
@@ -794,7 +627,6 @@ class GameRoom:
             t["treasures"] += p["treasures"]
             t["steps"] += p["steps"]
             t["laps"] += p["laps"]
-
         for team in ("red", "blue"):
             t = stats[team]
             if mode == "coins":
@@ -804,7 +636,7 @@ class GameRoom:
             elif mode == "treasures":
                 t["score"] = t["treasures"]
             else:
-                t["score"] = t["treasures"] * 30 + t["coins"] + t["laps"] * 20
+                t["score"] = t["treasures"] * 30 + t["coins"] + t["laps"] * 25
         return stats
 
     def finish_match(self):
@@ -814,38 +646,27 @@ class GameRoom:
         elif stats["blue"]["score"] > stats["red"]["score"]:
             winner = "blue"
         else:
-            # Tiebreaker by total coins
             winner = "red" if stats["red"]["coins"] >= stats["blue"]["coins"] else "blue"
 
         self.series_score[winner] += 1
         needed = (self.settings["bestOf"] // 2) + 1
-        series_winner = None
-        if self.series_score["red"] >= needed:
-            series_winner = "red"
-        elif self.series_score["blue"] >= needed:
-            series_winner = "blue"
+        series_winner = "red" if self.series_score["red"] >= needed else ("blue" if self.series_score["blue"] >= needed else None)
 
         plist = list(self.players.values())
         awards = []
         if plist:
-            mvp = max(plist, key=lambda p: p["treasures"] * 30 + p["coins"] + p["laps"] * 20)
-            awards.append({"title": "👑 本局 MVP", "player": mvp["name"], "avatar": mvp["avatar"]["emoji"], "team": mvp["team"], "detail": f"{mvp['treasures']} 寶箱 · {mvp['coins']} 金幣"})
-            saboteur = max(plist, key=lambda p: p["sabotageCount"])
-            if saboteur["sabotageCount"] > 0:
-                awards.append({"title": "😈 最會陰人王", "player": saboteur["name"], "avatar": saboteur["avatar"]["emoji"], "team": saboteur["team"], "detail": f"成功陷害 {saboteur['sabotageCount']} 次"})
-            victim = max(plist, key=lambda p: p["hitCount"])
-            if victim["hitCount"] > 0:
-                awards.append({"title": "💥 人形避雷針", "player": victim["name"], "avatar": victim["avatar"]["emoji"], "team": victim["team"], "detail": f"被炸/踩雷 {victim['hitCount']} 次"})
-            runner = max(plist, key=lambda p: p["steps"])
-            awards.append({"title": "🏃 陽光飛毛腿", "player": runner["name"], "avatar": runner["avatar"]["emoji"], "team": runner["team"], "detail": f"狂奔 {runner['steps']} 格"})
+            mvp = max(plist, key=lambda p: p["treasures"] * 30 + p["coins"] + p["laps"] * 25)
+            awards.append({"title": "👑 本局 MVP", "player": mvp["name"], "avatar": mvp["avatar"]["emoji"], "img": mvp["avatar"]["img"], "team": mvp["team"], "detail": f"{mvp['treasures']} 寶箱 · {mvp['coins']} 金幣"})
+            sab = max(plist, key=lambda p: p["sabotageCount"])
+            if sab["sabotageCount"] > 0:
+                awards.append({"title": "😈 派對大魔王", "player": sab["name"], "avatar": sab["avatar"]["emoji"], "img": sab["avatar"]["img"], "team": sab["team"], "detail": f"陷害＆踩人 {sab['sabotageCount']} 次"})
+            vic = max(plist, key=lambda p: p["hitCount"])
+            if vic["hitCount"] > 0:
+                awards.append({"title": "💥 全場受氣包", "player": vic["name"], "avatar": vic["avatar"]["emoji"], "img": vic["avatar"]["img"], "team": vic["team"], "detail": f"被炸/被踩 {vic['hitCount']} 次"})
+            run = max(plist, key=lambda p: p["steps"])
+            awards.append({"title": "🏃 跨海飛毛腿", "player": run["name"], "avatar": run["avatar"]["emoji"], "img": run["avatar"]["img"], "team": run["team"], "detail": f"狂奔 {run['steps']} 格"})
 
-        self.last_match_summary = {
-            "matchNumber": self.match_number,
-            "winner": winner,
-            "seriesWinner": series_winner,
-            "stats": stats,
-            "awards": awards,
-        }
+        self.last_match_summary = {"matchNumber": self.match_number, "winner": winner, "seriesWinner": series_winner, "stats": stats, "awards": awards}
         self.match_number += 1
         self.phase = "series_over" if series_winner else "round_over"
         self.state_version += 1
@@ -857,7 +678,7 @@ class GameRoom:
         if self.phase == "planning" and now >= self.phase_ends_at:
             self.resolve_turn()
             return True
-        elif self.phase == "resolving" and now >= self.phase_ends_at:
+        if self.phase == "resolving" and now >= self.phase_ends_at:
             self.start_next_round()
             return True
         return False
@@ -866,31 +687,16 @@ class GameRoom:
         now = time.time()
         time_left = self.pause_remaining if self.paused else max(0.0, self.phase_ends_at - now)
         return {
-            "version": self.state_version,
-            "roomCode": self.room_code,
-            "phase": self.phase,
-            "paused": self.paused,
-            "timeLeft": round(time_left, 1),
-            "round": self.round,
-            "fever": self.is_fever_time() if self.round > 0 else False,
-            "settings": self.settings,
-            "seriesScore": self.series_score,
-            "matchNumber": self.match_number,
-            "map": MAPS[self.settings["mapId"]],
-            "tiles": self.tiles,
+            "version": self.state_version, "roomCode": self.room_code,
+            "phase": self.phase, "paused": self.paused, "timeLeft": round(time_left, 1),
+            "round": self.round, "fever": self.is_fever_time() if self.round > 0 else False,
+            "wantedPlayerId": self.wanted_player_id, "activePartyBanner": self.active_party_banner,
+            "settings": self.settings, "seriesScore": self.series_score, "matchNumber": self.match_number,
+            "map": MAPS[self.settings["mapId"]], "tiles": self.tiles,
             "treasures": self.treasures,
-            "traps": [
-                {"tileId": tid, "ownerTeam": v["ownerTeam"], "type": v["type"]}
-                for tid, v in self.traps.items()
-            ],
-            "players": list(self.players.values()),
-            "teamStats": self.compute_team_scores(),
-            "turnEvents": self.turn_events,
-            "lastMatchSummary": self.last_match_summary,
-            "skillsCatalog": SKILLS,
-            "avatarsCatalog": AVATARS,
-            "mapsCatalog": [
-                {"id": m["id"], "name": m["name"], "emoji": m["emoji"], "desc": m["desc"], "accent": m["accent"]}
-                for m in MAPS.values()
-            ],
+            "traps": [{"tileId": tid, "ownerTeam": v["ownerTeam"], "type": v["type"]} for tid, v in self.traps.items()],
+            "players": list(self.players.values()), "teamStats": self.compute_team_scores(),
+            "turnEvents": self.turn_events, "lastMatchSummary": self.last_match_summary,
+            "skillsCatalog": SKILLS, "avatarsCatalog": AVATARS,
+            "mapsCatalog": [{"id": m["id"], "name": m["name"], "emoji": m["emoji"], "desc": m["desc"], "accent": m["accent"]} for m in MAPS.values()],
         }

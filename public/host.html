@@ -3,19 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>☀️ 陽光派對大亂鬥 — 大螢幕投影端</title>
+  <title>☀️ 陽光派對大亂鬥 2.0 — 大螢幕投影端</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --red: #EF4444;
-      --red-dark: #B91C1C;
-      --blue: #3B82F6;
-      --blue-dark: #1D4ED8;
-      --gold: #FACC15;
-      --gold-dark: #CA8A04;
-      --green: #22C55E;
-      --green-dark: #15803D;
       --ink: #1E293B;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -27,92 +19,80 @@
     #board-wrap { position: fixed; inset: 0; }
     #board-canvas { width: 100%; height: 100%; display: block; }
 
-    /* Top Broadcast HUD */
+    /* Compact Top Broadcast HUD */
     .hud-top {
-      position: fixed; top: 14px; left: 18px; right: 18px;
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 16px;
+      position: fixed; top: 12px; left: 16px; right: 16px;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 14px;
       z-index: 20; pointer-events: none;
     }
     .team-card {
       pointer-events: auto;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 18px; border-radius: 22px; color: #fff;
-      border: 4px solid #fff;
-      box-shadow: 0 8px 0 rgba(15,23,42,0.28), 0 14px 28px rgba(15,23,42,0.22);
+      padding: 8px 16px; border-radius: 20px; color: #fff;
+      border: 3.5px solid #fff;
+      box-shadow: 0 7px 0 rgba(15,23,42,0.26), 0 12px 24px rgba(15,23,42,0.2);
     }
     .team-card.red { background: linear-gradient(135deg, #FF5F5F, #DC2626); }
     .team-card.blue { background: linear-gradient(135deg, #60A5FA, #2563EB); flex-direction: row-reverse; }
-    .team-title { font-size: 20px; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,0.25); }
-    .team-stars { font-size: 18px; letter-spacing: 2px; margin-top: 2px; }
-    .team-score-big { font-size: 38px; font-weight: 900; line-height: 1; text-shadow: 0 3px 0 rgba(0,0,0,0.25); }
-    .team-sub { font-size: 13px; font-weight: 800; opacity: 0.95; margin-top: 2px; }
+    .team-title { font-size: 18px; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,0.25); }
+    .team-stars { font-size: 16px; letter-spacing: 2px; margin-top: 1px; }
+    .team-score-big { font-size: 34px; font-weight: 900; line-height: 1; text-shadow: 0 3px 0 rgba(0,0,0,0.25); }
+    .team-sub { font-size: 12.5px; font-weight: 800; opacity: 0.95; margin-top: 2px; }
 
     .center-hud {
       pointer-events: auto;
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
     }
     .round-pill {
       background: linear-gradient(180deg, #FFFBEB, #FEF08A);
-      border: 4px solid #fff; border-radius: 999px;
-      padding: 8px 24px; display: flex; align-items: center; gap: 14px;
-      box-shadow: 0 7px 0 rgba(180,83,9,0.4), 0 12px 24px rgba(0,0,0,0.2);
-      color: #78350F; font-weight: 900; font-size: 18px;
+      border: 3.5px solid #fff; border-radius: 999px;
+      padding: 6px 20px; display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 6px 0 rgba(180,83,9,0.38), 0 10px 20px rgba(0,0,0,0.18);
+      color: #78350F; font-weight: 900; font-size: 17px;
     }
     .timer-badge {
-      background: #EF4444; color: #fff; padding: 3px 14px; border-radius: 999px;
-      font-size: 22px; min-width: 68px; text-align: center;
-      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2);
+      background: #EF4444; color: #fff; padding: 2px 12px; border-radius: 999px;
+      font-size: 20px; min-width: 64px; text-align: center;
     }
     .timer-badge.resolving { background: #8B5CF6; }
     .timer-badge.paused { background: #64748B; }
 
-    .host-toolbar {
-      display: flex; gap: 6px;
-    }
+    .host-toolbar { display: flex; gap: 6px; }
     .mini-btn {
-      border: 2.5px solid #fff; border-radius: 999px; padding: 5px 12px;
-      background: rgba(15,23,42,0.72); color: #fff; font-weight: 800; font-size: 13px;
+      border: 2px solid #fff; border-radius: 999px; padding: 4px 11px;
+      background: rgba(15,23,42,0.72); color: #fff; font-weight: 800; font-size: 12.5px;
       cursor: pointer; transition: transform 0.1s; backdrop-filter: blur(6px);
     }
     .mini-btn:hover { transform: translateY(-2px); background: rgba(15,23,42,0.9); }
 
-    /* Right-side Non-Overlapping Live Sidebar (Status + Battle Feed) */
-    .live-sidebar {
-      position: fixed; top: 108px; right: 16px; bottom: 16px;
-      width: min(350px, 26vw); min-width: 240px;
-      display: flex; flex-direction: column; gap: 10px;
-      background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(10px);
-      border: 3px solid rgba(255,255,255,0.65); border-radius: 24px;
-      padding: 12px; z-index: 19;
-      box-shadow: 0 12px 30px rgba(15,23,42,0.28);
+    /* Clean Top-Center Nintendo Spotlight Action Banner (Only shows during active spotlight!) */
+    .spotlight-banner {
+      position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+      padding: 10px 28px; border-radius: 999px;
+      border: 4px solid #FFFFFF;
+      font-size: 23px; font-weight: 900; color: #FFFFFF;
+      text-shadow: 0 2px 0 rgba(0,0,0,0.28);
+      box-shadow: 0 8px 0 rgba(15,23,42,0.22), 0 16px 32px rgba(0,0,0,0.28);
+      z-index: 21; pointer-events: none; white-space: nowrap;
+      transition: opacity 0.22s, transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      background: linear-gradient(135deg, #0EA5E9, #2563EB);
     }
-    .live-sidebar.hidden { display: none; }
-    .status-box {
-      background: linear-gradient(135deg, #FEF08A, #FDE047);
-      color: #78350F; border-radius: 16px; padding: 10px 12px;
-      font-size: 15px; font-weight: 900; text-align: center; line-height: 1.35;
-      border: 2.5px solid #fff; box-shadow: 0 4px 0 rgba(180,83,9,0.25);
-      flex-shrink: 0;
+    .spotlight-banner.sabotage { background: linear-gradient(135deg, #FF5F5F, #DC2626); }
+    .spotlight-banner.treasure { background: linear-gradient(135deg, #F59E0B, #D97706); }
+    .spotlight-banner.shield   { background: linear-gradient(135deg, #06B6D4, #0284C7); }
+    .spotlight-banner.event    { background: linear-gradient(135deg, #A855F7, #7E22CE); border-color: #FEF08A; }
+    .spotlight-banner.hidden   { opacity: 0; transform: translate(-50%, -18px) scale(0.92); }
+
+    /* Tiny non-intrusive ready counter pill at bottom-left only during planning */
+    .ready-corner {
+      position: fixed; bottom: 14px; left: 16px;
+      background: rgba(15,23,42,0.75); color: #FEF08A;
+      border: 2.5px solid rgba(255,255,255,0.8); border-radius: 999px;
+      padding: 6px 16px; font-size: 14px; font-weight: 900;
+      z-index: 19; pointer-events: none; backdrop-filter: blur(6px);
+      transition: opacity 0.2s;
     }
-    .battle-feed {
-      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
-      padding-right: 2px;
-    }
-    .feed-card {
-      background: rgba(255, 253, 245, 0.96); color: #1E293B;
-      border-left: 7px solid #38BDF8; border-radius: 14px;
-      padding: 9px 12px; font-size: 14.5px; font-weight: 900; line-height: 1.38;
-      box-shadow: 0 4px 12px rgba(15,23,42,0.18);
-      animation: feedIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15);
-    }
-    .feed-card.sabotage { border-left-color: #EF4444; background: rgba(254, 242, 242, 0.97); color: #991B1B; }
-    .feed-card.treasure { border-left-color: #F59E0B; background: rgba(254, 252, 232, 0.98); color: #92400E; }
-    .feed-card.shield   { border-left-color: #06B6D4; background: rgba(236, 254, 255, 0.97); color: #155E75; }
-    .feed-card.good     { border-left-color: #22C55E; background: rgba(240, 253, 244, 0.97); color: #166534; }
-    @keyframes feedIn {
-      from { opacity: 0; transform: translateX(28px) scale(0.95); }
-      to   { opacity: 1; transform: translateX(0) scale(1); }
-    }
+    .ready-corner.hidden { opacity: 0; }
 
     /* Overlays */
     .overlay {
@@ -135,7 +115,7 @@
       border-bottom: 3px dashed #E2E8F0; padding-bottom: 12px;
     }
     .brand-title {
-      font-size: 34px; font-weight: 900; color: #EA580C;
+      font-size: 32px; font-weight: 900; color: #EA580C;
       text-shadow: 0 3px 0 #FEF08A; display: flex; align-items: center; gap: 10px;
     }
     .series-badge {
@@ -145,58 +125,48 @@
       box-shadow: 0 4px 0 rgba(180,83,9,0.3);
     }
 
-    /* Left Column: QR & Rosters */
     .qr-panel {
       display: flex; gap: 16px; align-items: center;
       background: linear-gradient(135deg, #E0F2FE, #F0F9FF);
       border: 3px solid #7DD3FC; border-radius: 24px; padding: 14px;
     }
     .qr-box {
-      width: 158px; height: 158px; flex-shrink: 0; background: #fff;
+      width: 156px; height: 156px; flex-shrink: 0; background: #fff;
       border-radius: 16px; padding: 8px; border: 3px solid #38BDF8;
       display: flex; align-items: center; justify-content: center;
     }
     .qr-box img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
     .join-url {
-      font-size: 15px; font-weight: 900; color: #0369A1; word-break: break-all;
+      font-size: 14px; font-weight: 900; color: #0369A1; word-break: break-all;
       background: #fff; padding: 6px 10px; border-radius: 10px; margin: 6px 0;
       border: 2px solid #BAE6FD;
     }
-    .rosters {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;
-    }
+    .rosters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
     .roster-col {
       border-radius: 20px; padding: 12px; border: 3px solid #fff;
-      min-height: 175px; box-shadow: 0 5px 0 rgba(0,0,0,0.08);
+      min-height: 185px; box-shadow: 0 5px 0 rgba(0,0,0,0.08);
     }
     .roster-col.red { background: #FEF2F2; border-color: #FCA5A5; }
     .roster-col.blue { background: #EFF6FF; border-color: #93C5FD; }
-    .roster-head {
-      font-weight: 900; font-size: 16px; margin-bottom: 8px;
-      display: flex; justify-content: space-between;
-    }
+    .roster-head { font-weight: 900; font-size: 16px; margin-bottom: 8px; display: flex; justify-content: space-between; }
     .roster-col.red .roster-head { color: #DC2626; }
     .roster-col.blue .roster-head { color: #2563EB; }
     .player-chip {
       display: flex; align-items: center; justify-content: space-between;
-      background: #fff; border-radius: 12px; padding: 6px 10px; margin-bottom: 6px;
+      background: #fff; border-radius: 12px; padding: 5px 10px; margin-bottom: 6px;
       font-weight: 800; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.06);
     }
-    .bot-tag {
-      font-size: 11px; background: #E2E8F0; color: #475569; padding: 1px 6px; border-radius: 6px;
+    .chip-left { display: flex; align-items: center; gap: 8px; }
+    .chip-thumb {
+      width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+      border: 2px solid #FDE047; background: #fff;
     }
-    .kick-x {
-      border: none; background: transparent; color: #94A3B8; cursor: pointer; font-weight: 900;
-    }
+    .bot-tag { font-size: 11px; background: #E2E8F0; color: #475569; padding: 1px 6px; border-radius: 6px; }
+    .kick-x { border: none; background: transparent; color: #94A3B8; cursor: pointer; font-weight: 900; }
     .kick-x:hover { color: #EF4444; }
 
-    /* Right Column: Settings */
-    .settings-box {
-      display: flex; flex-direction: column; gap: 12px;
-    }
-    .setting-group label {
-      display: block; font-size: 14px; font-weight: 900; color: #475569; margin-bottom: 6px;
-    }
+    .settings-box { display: flex; flex-direction: column; gap: 12px; }
+    .setting-group label { display: block; font-size: 14px; font-weight: 900; color: #475569; margin-bottom: 6px; }
     .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .opt-btn {
       flex: 1; min-width: 105px; padding: 9px 10px; border-radius: 14px;
@@ -227,32 +197,33 @@
     }
     .btn-secondary:hover { background: #F1F5F9; }
 
-    /* Victory / Round Over Modal */
     .result-card {
-      width: min(860px, 94vw); background: rgba(255, 253, 245, 0.97);
-      border: 6px solid #fff; border-radius: 34px; padding: 28px 32px;
+      width: min(880px, 94vw); background: rgba(255, 253, 245, 0.97);
+      border: 6px solid #fff; border-radius: 34px; padding: 26px 32px;
       text-align: center; box-shadow: 0 16px 0 rgba(15,23,42,0.2), 0 28px 60px rgba(0,0,0,0.38);
     }
     .trophy-img {
-      width: 130px; height: 130px; border-radius: 28px; object-fit: cover;
+      width: 124px; height: 124px; border-radius: 28px; object-fit: cover;
       border: 5px solid #FACC15; box-shadow: 0 8px 20px rgba(234,179,8,0.4);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
-    .winner-banner {
-      font-size: 38px; font-weight: 900; margin-bottom: 6px;
-    }
+    .winner-banner { font-size: 36px; font-weight: 900; margin-bottom: 6px; }
     .winner-banner.red { color: #DC2626; }
     .winner-banner.blue { color: #2563EB; }
     .awards-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px; margin: 18px 0;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin: 16px 0;
     }
     .award-tile {
       background: #fff; border: 3px solid #FDE047; border-radius: 18px; padding: 12px;
       box-shadow: 0 5px 0 rgba(234,179,8,0.22);
     }
+    .award-thumb {
+      width: 54px; height: 54px; border-radius: 50%; object-fit: cover;
+      border: 3px solid #FACC15; margin: 4px auto; display: block; background: #fff;
+    }
     .award-title { font-size: 14px; font-weight: 900; color: #B45309; }
-    .award-player { font-size: 20px; font-weight: 900; margin: 4px 0; }
+    .award-player { font-size: 19px; font-weight: 900; margin: 2px 0; }
     .award-detail { font-size: 13px; color: #64748B; font-weight: 700; }
     .result-actions { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
     .result-actions button { width: auto; padding: 14px 28px; font-size: 19px; }
@@ -262,7 +233,7 @@
   <div id="board-wrap"><canvas id="board-canvas"></canvas></div>
 
   <!-- Top Broadcast HUD -->
-  <div class="hud-top" id="hud-top">
+  <div class="hud-top">
     <div class="team-card red">
       <div>
         <div class="team-title">🔥 紅隊 RED</div>
@@ -281,7 +252,7 @@
       </div>
       <div class="host-toolbar">
         <button class="mini-btn" id="btn-pause" onclick="hostPost('/api/host/pause')">⏸️ 暫停</button>
-        <button class="mini-btn" id="btn-skip" onclick="hostPost('/api/host/skip')">⏭️ 立即結算</button>
+        <button class="mini-btn" id="btn-skip" onclick="hostPost('/api/host/skip')">⏭️ 跳過</button>
         <button class="mini-btn" id="btn-bgm" onclick="toggleBgm()">🎵 音樂：關</button>
         <button class="mini-btn btn-fs" onclick="toggleFullscreen()">🖥️ 全螢幕</button>
         <button class="mini-btn" onclick="hostPost('/api/host/lobby')">⚙️ 回大廳</button>
@@ -300,17 +271,17 @@
     </div>
   </div>
 
-  <!-- Right-side Non-Overlapping Live Sidebar -->
-  <div class="live-sidebar hidden" id="live-sidebar">
-    <div class="status-box" id="ticker-bar">準備開始！</div>
-    <div class="battle-feed" id="battle-feed"></div>
-  </div>
+  <!-- Single Clean Top-Center Spotlight Action Banner (No Side Text Wall!) -->
+  <div class="spotlight-banner hidden" id="spotlight-banner"></div>
+
+  <!-- Subtle bottom-left ready count during planning -->
+  <div class="ready-corner hidden" id="ready-corner"></div>
 
   <!-- Lobby Overlay -->
   <div class="overlay" id="lobby-overlay">
     <div class="lobby-shell">
       <div class="lobby-header">
-        <div class="brand-title">☀️ 陽光派對大亂鬥</div>
+        <div class="brand-title">☀️ 陽光派對大亂鬥 2.0</div>
         <div style="display:flex; align-items:center; gap:10px;">
           <div class="series-badge" id="lobby-series-badge">三戰兩勝 · 紅 0 : 0 藍</div>
           <button class="btn-secondary btn-fs" onclick="toggleFullscreen()">🖥️ 全螢幕</button>
@@ -318,13 +289,12 @@
         </div>
       </div>
 
-      <!-- Left: QR + Players -->
       <div>
         <div class="qr-panel">
           <div class="qr-box"><img id="qr-img" alt="掃碼加入遊戲" /></div>
           <div style="flex:1">
             <div style="font-size:18px;font-weight:900;color:#0284C7;">📱 手機掃碼加入！</div>
-            <div style="font-size:13px;color:#475569;font-weight:700;margin-top:2px;">不用下載 App，單手就能玩</div>
+            <div style="font-size:13px;color:#475569;font-weight:700;margin-top:2px;">系統自動隨機平衡分隊 · 單手擲骰陷害</div>
             <div class="join-url" id="join-url">載入中...</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
               <button class="btn-secondary" onclick="hostPost('/api/host/shuffle')">🔀 隨機分隊</button>
@@ -346,10 +316,9 @@
         </div>
       </div>
 
-      <!-- Right: Host Configurable Rules -->
       <div class="settings-box">
         <div class="setting-group">
-          <label>🗺️ 選擇本局地圖</label>
+          <label>🗺️ 選擇 36 格雙吊橋島嶼地圖</label>
           <div class="pill-row" id="opt-map">
             <button class="opt-btn" data-val="island" onclick="setOpt('mapId','island')">🏝️ 陽光黃金島</button>
             <button class="opt-btn" data-val="lava" onclick="setOpt('mapId','lava')">🌋 熔岩糖果廠</button>
@@ -370,14 +339,14 @@
         <div class="setting-group">
           <label>⏱️ 遊戲長度（回合數）</label>
           <div class="pill-row" id="opt-maxRounds">
-            <button class="opt-btn" data-val="5" onclick="setOpt('maxRounds',5)">⚡ 快速 5回合 (~4分)</button>
-            <button class="opt-btn" data-val="8" onclick="setOpt('maxRounds',8)">☀️ 標準 8回合 (~7分)</button>
-            <button class="opt-btn" data-val="12" onclick="setOpt('maxRounds',12)">🔥 完整 12回合 (~11分)</button>
+            <button class="opt-btn" data-val="5" onclick="setOpt('maxRounds',5)">⚡ 快速 5回合 (~5分)</button>
+            <button class="opt-btn" data-val="8" onclick="setOpt('maxRounds',8)">☀️ 標準 8回合 (~8分)</button>
+            <button class="opt-btn" data-val="12" onclick="setOpt('maxRounds',12)">🔥 完整 12回合 (~12分)</button>
           </div>
         </div>
 
         <div class="setting-group">
-          <label>🎴 陷害技能難度（建議第1局先選新手暖身！）</label>
+          <label>🎴 陷害技能難度（同格踩扁搶錢＆通緝令已全開！）</label>
           <div class="pill-row" id="opt-skillTier">
             <button class="opt-btn" data-val="simple" onclick="setOpt('skillTier','simple')">🌱 新手暖身（3招基本）</button>
             <button class="opt-btn" data-val="chaos" onclick="setOpt('skillTier','chaos')">🔥 全面開戰（7招大亂鬥）</button>
@@ -386,11 +355,11 @@
 
         <div class="setting-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
-            <label>🍽️ 每回合思考秒數</label>
+            <label>🍽️ 每回合準備秒數</label>
             <div class="pill-row" id="opt-turnSeconds">
+              <button class="opt-btn" style="min-width:60px" data-val="12" onclick="setOpt('turnSeconds',12)">12秒</button>
               <button class="opt-btn" style="min-width:60px" data-val="15" onclick="setOpt('turnSeconds',15)">15秒</button>
-              <button class="opt-btn" style="min-width:60px" data-val="18" onclick="setOpt('turnSeconds',18)">18秒</button>
-              <button class="opt-btn" style="min-width:60px" data-val="25" onclick="setOpt('turnSeconds',25)">25秒</button>
+              <button class="opt-btn" style="min-width:60px" data-val="22" onclick="setOpt('turnSeconds',22)">22秒</button>
             </div>
           </div>
           <div>
@@ -422,12 +391,26 @@
   <script src="/js/sfx.js"></script>
   <script src="/js/board.js"></script>
   <script>
-    const board = new SunnyBoardRenderer(document.getElementById('board-canvas'));
+    let bannerTimeout = null;
+    function showSpotlightBanner(text, category = 'good', durMs = 1500) {
+      const el = document.getElementById('spotlight-banner');
+      if (bannerTimeout) clearTimeout(bannerTimeout);
+      if (!text || category === 'hide') {
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = text;
+      el.className = `spotlight-banner ${category}`;
+      bannerTimeout = setTimeout(() => {
+        el.classList.add('hidden');
+      }, Math.max(800, durMs - 120));
+    }
+
+    const board = new SunnyBoardRenderer(document.getElementById('board-canvas'), showSpotlightBanner);
     let curState = null;
     let lastPhase = null;
     let lastRound = -1;
     let localTimer = 0;
-    let tickerTimer = null;
 
     async function hostPost(url, body = {}) {
       await fetch(url, {
@@ -495,60 +478,12 @@
       });
     }
 
-    let feedTimers = [];
-    function clearFeedTimers() {
-      feedTimers.forEach((t) => clearTimeout(t));
-      feedTimers = [];
-    }
-
-    function classifyEvent(type) {
-      if (['bomb', 'freeze', 'magnet', 'swap', 'trap_hit', 'trap_place', 'event_bad'].includes(type)) return 'sabotage';
-      if (['treasure', 'tile_bonus', 'lap'].includes(type)) return 'treasure';
-      if (['shield', 'reflect', 'trap_block'].includes(type)) return 'shield';
-      return 'good';
-    }
-
-    function playTickerSequence(events) {
-      clearFeedTimers();
-      const sidebar = document.getElementById('live-sidebar');
-      const feed = document.getElementById('battle-feed');
-      const bar = document.getElementById('ticker-bar');
-      sidebar.classList.remove('hidden');
-      feed.innerHTML = '';
-
-      if (!events || !events.length) {
-        bar.textContent = '✨ 本回合結算完成！';
-        return;
-      }
-
-      // Prioritize exciting events (sabotage, treasures, traps, laps, bonuses)
-      const juicy = events.filter((e) => e.type !== 'move');
-      const list = juicy.length ? juicy : events.slice(0, 6);
-      bar.textContent = `🎬 第 ${curState?.round || ''} 回合戰況演出（共 ${list.length} 件大事）`;
-
-      list.forEach((ev, idx) => {
-        const t = setTimeout(() => {
-          const card = document.createElement('div');
-          card.className = `feed-card ${classifyEvent(ev.type)}`;
-          card.textContent = ev.text;
-          feed.prepend(card);
-          while (feed.children.length > 6) {
-            feed.removeChild(feed.lastChild);
-          }
-        }, idx * 1250);
-        feedTimers.push(t);
-      });
-    }
-
     function applyState(state) {
       curState = state;
       localTimer = state.timeLeft;
       board.setState(state);
-
-      // Update QR code
       updateQR(getJoinUrl(state));
 
-      // Team HUD
       const rs = state.teamStats.red;
       const bs = state.teamStats.blue;
       document.getElementById('red-score').textContent = rs.score;
@@ -558,21 +493,30 @@
       document.getElementById('red-stars').textContent = renderStars(state.seriesScore.red, state.settings.bestOf);
       document.getElementById('blue-stars').textContent = renderStars(state.seriesScore.blue, state.settings.bestOf);
 
-      // Center HUD
       const modeNames = { party: '綜合派對', coins: '金幣大亨', treasures: '寶箱獵人', distance: '走得最遠' };
       const rLabel = state.phase === 'lobby'
         ? `大廳 · ${modeNames[state.settings.winMode]}`
-        : `第 ${state.round} / ${state.settings.maxRounds} 回合 · ${modeNames[state.settings.winMode]}`;
+        : `第 ${state.round}/${state.settings.maxRounds} 回合 · ${modeNames[state.settings.winMode]}`;
       document.getElementById('round-label').textContent = state.fever ? `🔥 ${rLabel}` : rLabel;
       document.getElementById('btn-pause').textContent = state.paused ? '▶️ 繼續' : '⏸️ 暫停';
 
-      // Lobby visibility & rosters
-      const lobbyEl = document.getElementById('lobby-overlay');
-      const resultEl = document.getElementById('result-overlay');
-      lobbyEl.classList.toggle('hidden', state.phase !== 'lobby');
-      resultEl.classList.toggle('hidden', !['round_over', 'series_over'].includes(state.phase));
+      document.getElementById('lobby-overlay').classList.toggle('hidden', state.phase !== 'lobby');
+      document.getElementById('result-overlay').classList.toggle('hidden', !['round_over', 'series_over'].includes(state.phase));
+
+      const readyCorner = document.getElementById('ready-corner');
+      if (state.phase === 'planning') {
+        const humans = state.players.filter((p) => !p.isBot);
+        const readyCnt = humans.filter((p) => p.ready).length;
+        readyCorner.classList.remove('hidden');
+        readyCorner.textContent = humans.length
+          ? `📱 手機擲骰準備中：${readyCnt} / ${humans.length} 人已完成`
+          : `🤖 全 AI 觀戰模式（可按上方「跳過」立即演出）`;
+      } else {
+        readyCorner.classList.add('hidden');
+      }
 
       if (state.phase === 'lobby') {
+        showSpotlightBanner('', 'hide');
         const boLabel = state.settings.bestOf === 1 ? '一局定勝負' : `${state.settings.bestOf}戰${Math.floor(state.settings.bestOf/2)+1}勝`;
         document.getElementById('lobby-series-badge').textContent =
           `${boLabel} · 紅 ${state.seriesScore.red} : ${state.seriesScore.blue} 藍`;
@@ -589,33 +533,24 @@
         document.getElementById('blue-count').textContent = `${blues.length} 人`;
         const renderRoster = (list) => list.map((p) => `
           <div class="player-chip">
-            <span>${p.avatar.emoji} ${p.name} ${p.isBot ? '<span class="bot-tag">AI</span>' : ''}</span>
+            <span class="chip-left">
+              <img class="chip-thumb" src="${p.avatar.img || ''}" alt="${p.name}" />
+              <span>${p.name}</span>
+              ${p.isBot ? '<span class="bot-tag">AI</span>' : ''}
+            </span>
             <button class="kick-x" onclick="hostPost('/api/leave',{playerId:'${p.id}'})">✕</button>
           </div>
         `).join('') || '<div style="color:#94A3B8;font-size:13px;padding:8px;">等待玩家掃碼加入...</div>';
         document.getElementById('red-roster').innerHTML = renderRoster(reds);
         document.getElementById('blue-roster').innerHTML = renderRoster(blues);
-        document.getElementById('live-sidebar').classList.add('hidden');
-        document.getElementById('battle-feed').innerHTML = '';
-        clearFeedTimers();
       }
 
-      // Phase transition animations
-      if (state.phase === 'planning') {
-        const humans = state.players.filter((p) => !p.isBot);
-        const readyCnt = humans.filter((p) => p.ready).length;
-        const sidebar = document.getElementById('live-sidebar');
-        const bar = document.getElementById('ticker-bar');
-        sidebar.classList.remove('hidden');
-        bar.textContent = humans.length
-          ? `🎲 手機擲骰＆選技能！已完成：${readyCnt} / ${humans.length} 人`
-          : `🤖 AI 示範模式進行中（可按「立即結算」加速）`;
-      } else if (state.phase === 'resolving' && (lastPhase !== 'resolving' || lastRound !== state.round)) {
+      if (state.phase === 'resolving' && (lastPhase !== 'resolving' || lastRound !== state.round)) {
         board.playTurnEvents(state.turnEvents);
-        playTickerSequence(state.turnEvents);
       } else if (['round_over', 'series_over'].includes(state.phase) && lastPhase !== state.phase) {
+        showSpotlightBanner('', 'hide');
         renderResultModal(state);
-        board.spawnConfetti(90);
+        board.spawnConfetti(100);
         window.partySFX.victory();
       }
 
@@ -641,16 +576,15 @@
       document.getElementById('awards-grid').innerHTML = (sum.awards || []).map((a) => `
         <div class="award-tile">
           <div class="award-title">${a.title}</div>
-          <div class="award-player">${a.avatar} ${a.player}</div>
+          ${a.img ? `<img class="award-thumb" src="${a.img}" alt="${a.player}" />` : ''}
+          <div class="award-player">${a.player}</div>
           <div class="award-detail">${a.detail}</div>
         </div>
       `).join('');
 
       const actionsEl = document.getElementById('result-actions');
       if (isSeries) {
-        actionsEl.innerHTML = `
-          <button class="btn-primary" onclick="hostPost('/api/host/reset')">🔄 開啟全新賽季</button>
-        `;
+        actionsEl.innerHTML = `<button class="btn-primary" onclick="hostPost('/api/host/reset')">🔄 開啟全新賽季</button>`;
       } else {
         actionsEl.innerHTML = `
           <button class="btn-secondary" style="font-size:18px;padding:14px 22px;" onclick="hostPost('/api/host/lobby')">⚙️ 調整下局規則／換地圖</button>
@@ -659,7 +593,6 @@
       }
     }
 
-    // Smooth countdown display on host
     setInterval(() => {
       if (!curState) return;
       const badge = document.getElementById('timer-badge');
@@ -676,13 +609,12 @@
       if (localTimer > 0) localTimer = Math.max(0, localTimer - 0.2);
       const sec = Math.ceil(localTimer);
       badge.className = `timer-badge ${curState.phase === 'resolving' ? 'resolving' : ''}`;
-      badge.textContent = curState.phase === 'resolving' ? '演出中' : `${sec}s`;
+      badge.textContent = curState.phase === 'resolving' ? '特寫中' : `${sec}s`;
       if (curState.phase === 'planning' && sec <= 3 && sec > 0 && Math.abs(localTimer - sec) < 0.22) {
         window.partySFX.tick(true);
       }
     }, 200);
 
-    // Connect SSE stream
     function connectSSE() {
       const es = new EventSource('/events');
       es.onmessage = (e) => {
