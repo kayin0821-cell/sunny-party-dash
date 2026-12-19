@@ -9,8 +9,29 @@ class PartySFX {
     this.muted = false;
     this.bgmOn = false;
     this.voiceOn = false;
+    this.twVoice = null;
     this.bgmTimer = null;
     this.bgmStep = 0;
+    this.initVoices();
+  }
+
+  initVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const pickVoice = () => {
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return;
+      // Strictly prefer natural Taiwanese Mandarin voices in quality order
+      const twList = voices.filter((v) => /zh[-_]TW/i.test(v.lang) || /Taiwan|臺灣|台灣/i.test(v.name));
+      this.twVoice =
+        twList.find((v) => /Google.*國語|Google.*臺灣|Google.*Taiwan/i.test(v.name)) ||
+        twList.find((v) => /HsiaoChen|HsiaoYu|YunJhe|Premium|Enhanced|Natural/i.test(v.name)) ||
+        twList.find((v) => /Meijia|美佳/i.test(v.name)) ||
+        twList[0] ||
+        voices.find((v) => /^zh/i.test(v.lang)) ||
+        null;
+    };
+    pickVoice();
+    window.speechSynthesis.onvoiceschanged = pickVoice;
   }
 
   ensure() {
@@ -311,21 +332,80 @@ class PartySFX {
     });
   }
 
-  // Live Mandarin Party Announcer (Web Speech API, strips emojis cleanly!)
-  announce(rawText) {
-    if (!this.voiceOn || this.muted || !('speechSynthesis' in window) || !rawText) return;
-    const clean = rawText
-      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+  // Unmistakable bright "Ding-Dong! Look at your phone!" bell cue at the start of every turn!
+  turnBell() {
+    this.marimba(783.99, 0.28, 0.19, 0, -0.2);
+    this.warmVoice(783.99, 0.32, 0.08, 0, 2400);
+    this.marimba(1046.5, 0.45, 0.22, 0.18, 0.2);
+    this.warmVoice(1046.5, 0.5, 0.09, 0.18, 2600);
+  }
+
+  // Convert stiff HUD banner text into natural colloquial Taiwanese Mandarin!
+  toTaiwanColloquial(rawText) {
+    let s = rawText
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}★]/gu, '')
       .replace(/\s+/g, ' ')
       .trim();
-    if (!clean) return;
+
+    let m;
+    if ((m = s.match(/^(.+?) 炸飛了 (.+?)！搶走 (\d+)/))) {
+      return `哎唷喂呀，${m[1]}拿炸彈把${m[2]}炸飛了，還順手搶走${m[3]}枚金幣！`;
+    }
+    if ((m = s.match(/^(.+?) 一屁股踩扁 (.+?)！搶走 (\d+)/))) {
+      return `太狠了吧，${m[1]}一屁股把${m[2]}踩扁，搶走了${m[3]}枚金幣！`;
+    }
+    if ((m = s.match(/^(.+?) 把 (.+?) 凍成冰磚/))) {
+      return `好冷喔，${m[1]}把${m[2]}凍成冰棒了，快點敲手機救自己啊！`;
+    }
+    if ((m = s.match(/^(.+?) 與 (.+?) 瞬間交換位置/))) {
+      return `乾坤大挪移！${m[1]}直接跟${m[2]}交換位置啦！`;
+    }
+    if ((m = s.match(/^(.+?) 吸走 (.+?) (\d+)/))) {
+      return `吸金大法！${m[1]}從${m[2]}口袋吸走了${m[3]}枚金幣！`;
+    }
+    if ((m = s.match(/^(.+?) 奪得超級寶箱/))) {
+      return `太幸運啦，恭喜${m[1]}搶到超級大寶箱！`;
+    }
+    if ((m = s.match(/^(.+?) 踩到香蕉皮滑倒/))) {
+      return `小心腳下啊，${m[1]}踩到香蕉皮滑了一大跤！`;
+    }
+    if ((m = s.match(/^(.+?) 完美擋下 (.+?) 的/))) {
+      return `漂亮！${m[1]}開無敵護盾，直接擋掉了${m[2]}的偷襲！`;
+    }
+    if ((m = s.match(/^(.+?) 完成第 (\d+) 圈/))) {
+      return `${m[1]}跑完第${m[2]}圈囉，領取過起點大紅包！`;
+    }
+    if (s.includes('頭號通緝令')) {
+      const w = s.match(/【(.+?)】/);
+      return `注意注意，頭號通緝令來了！這回合誰打到${w ? w[1] : '第一名'}，賞金直接雙倍喔！大家快看手機丟骰子！`;
+    }
+    if (s.includes('流星寶箱大空投')) {
+      return `哇，天降流星寶箱啦！吊橋捷徑上滿滿都是寶箱，大家快拿起手機丟骰子！`;
+    }
+    if (s.includes('FEVER TIME')) {
+      return `最後狂熱衝刺時間，所有金幣跟寶箱分數通通兩倍！快拿起手機丟骰子喔！`;
+    }
+
+    return s
+      .replace(/\+(\d+)/g, '加$1')
+      .replace(/-(\d+)/g, '扣$1')
+      .replace(/×2/g, '兩倍');
+  }
+
+  // Natural Taiwanese Mandarin Party Announcer (relaxed 0.93x pace, natural 1.0 pitch)
+  announce(rawText, isColloquialAlready = false) {
+    if (!this.voiceOn || this.muted || !('speechSynthesis' in window) || !rawText) return;
+    if (!this.twVoice) this.initVoices();
+    const spoken = isColloquialAlready ? rawText : this.toTaiwanColloquial(rawText);
+    if (!spoken) return;
     try {
       window.speechSynthesis.cancel();
-      const ut = new SpeechSynthesisUtterance(clean);
+      const ut = new SpeechSynthesisUtterance(spoken);
+      if (this.twVoice) ut.voice = this.twVoice;
       ut.lang = 'zh-TW';
-      ut.rate = 1.18;
-      ut.pitch = 1.12;
-      ut.volume = 0.95;
+      ut.rate = 0.93;
+      ut.pitch = 1.0;
+      ut.volume = 0.98;
       window.speechSynthesis.speak(ut);
     } catch (_) {}
   }
@@ -335,7 +415,8 @@ class PartySFX {
     if (!this.voiceOn && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     } else if (this.voiceOn) {
-      this.announce('熱血主播已上線！');
+      this.initVoices();
+      this.announce('哈囉大家好，台灣實況主播上線囉，祝大家今天手氣旺旺拿大獎！', true);
     }
     return this.voiceOn;
   }

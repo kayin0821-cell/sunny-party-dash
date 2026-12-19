@@ -269,12 +269,14 @@ class SunnyBoardRenderer {
       this.cam.targetZoom = 1.0;
 
       if (newState.phase === 'planning' && (prevPhase !== 'planning' || prevRound !== newState.round)) {
+        window.partySFX?.turnBell();
         if (newState.activePartyBanner) {
           window.partySFX?.alert();
           window.partySFX?.announce(newState.activePartyBanner);
-          this.onSpotlightBanner(newState.activePartyBanner, 'event', 4200);
+          this.onSpotlightBanner(`${newState.activePartyBanner} ｜ 📱 快看手機丟骰子！`, 'event', 5200);
         } else {
-          this.onSpotlightBanner('', 'hide');
+          window.partySFX?.announce(`第 ${newState.round} 回合開始囉，大家快低頭看手機，選技能丟骰子！`, true);
+          this.onSpotlightBanner(`📱 第 ${newState.round} 回合開始！快看手機選技能＆丟骰子！🎲`, 'phone', 4500);
         }
       }
     }
