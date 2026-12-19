@@ -938,10 +938,13 @@ async function synthesizeGeminiTaiwanTTS(text, voiceName = "Kore") {
   const prompt = `請用道地台灣人講國語的口音、像台灣歡樂綜藝節目主持人一樣自然親切又帶點熱血幽默的語氣、清晰適中不急躁的語速，直接唸出括號內的台詞（不要加任何額外字詞）：「${cleanText}」`;
 
   const resp = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent",
     {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
