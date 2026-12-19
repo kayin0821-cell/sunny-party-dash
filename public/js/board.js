@@ -272,10 +272,14 @@ class SunnyBoardRenderer {
         window.partySFX?.turnBell();
         if (newState.activePartyBanner) {
           window.partySFX?.alert();
-          window.partySFX?.announce(newState.activePartyBanner);
+          window.partySFX?.announce(newState.activePartyBanner, false, 'high');
           this.onSpotlightBanner(`${newState.activePartyBanner} ｜ 📱 快看手機丟骰子！`, 'event', 5200);
         } else {
-          window.partySFX?.announce(`第 ${newState.round} 回合開始囉，大家快低頭看手機，選技能丟骰子！`, true);
+          // Fixed reusable colloquial prompt so RAM cache hits 100% after round 1 (zero extra API quota!)
+          const cue = newState.round === 1
+            ? '第一回合開始囉，大家快拿起手機，選技能丟骰子吧！'
+            : '下一回合開始囉，大家快看手機丟骰子！';
+          window.partySFX?.announce(cue, true, 'high');
           this.onSpotlightBanner(`📱 第 ${newState.round} 回合開始！快看手機選技能＆丟骰子！🎲`, 'phone', 4500);
         }
       }
@@ -307,10 +311,30 @@ class SunnyBoardRenderer {
       }
     });
 
+    // Pick at most 2 top dramatic highlights in this round for voice commentary so we stay well within Gemini Free Tier RPM!
+    const scoreDrama = (e) => {
+      if (e.type === 'bomb' || e.type === 'swap') return 100;
+      if (e.type === 'freeze' || e.type === 'magnet' || e.type === 'reflect') return 85;
+      if (e.type === 'move_turn' && e.dramatic) {
+        if ((e.subEvents || []).some((s) => s.type === 'treasure' || s.type === 'stomp')) return 95;
+        return 70;
+      }
+      return 0;
+    };
+    const topVoiceSet = new Set(
+      events
+        .map((e, i) => ({ i, sc: scoreDrama(e) }))
+        .filter((x) => x.sc > 0)
+        .sort((a, b) => b.sc - a.sc)
+        .slice(0, 2)
+        .map((x) => x.i)
+    );
+
     let cursorMs = 150;
-    events.forEach((ev) => {
+    events.forEach((ev, idx) => {
       const dur = ev.durationMs || 1200;
-      this.schedule(() => this.executeBeat(ev, dur), cursorMs);
+      const shouldSpeak = topVoiceSet.has(idx);
+      this.schedule(() => this.executeBeat(ev, dur, shouldSpeak), cursorMs);
       cursorMs += dur;
     });
 
@@ -326,7 +350,7 @@ class SunnyBoardRenderer {
     }, cursorMs + 250);
   }
 
-  executeBeat(ev, dur) {
+  executeBeat(ev, dur, shouldSpeak = false) {
     if (!this.state) return;
     const getTile = (tid) => this.state.tiles[tid] || this.state.tiles[0];
     this.spotlightActorId = ev.actorId || null;
@@ -341,7 +365,7 @@ class SunnyBoardRenderer {
     } else if (ev.type === 'reflect') {
       this.focusCameraOnTile(ev.focusTile, 1.65);
       this.onSpotlightBanner(ev.text, 'shield', dur);
-      window.partySFX?.announce(ev.text);
+      if (shouldSpeak) window.partySFX?.announce(ev.text);
       const from = getTile(ev.fromTile ?? ev.focusTile);
       const to = getTile(ev.focusTile);
       this.spawnProjectileWorld(from, to, 'spark');
@@ -356,7 +380,7 @@ class SunnyBoardRenderer {
       this.focusCameraOnTile(ev.fromTile, 1.55);
       if (this.playerVisuals[ev.actorId]) this.playerVisuals[ev.actorId].cheer = 0.9;
       this.onSpotlightBanner(ev.text, 'sabotage', dur);
-      window.partySFX?.announce(ev.text);
+      if (shouldSpeak) window.partySFX?.announce(ev.text);
       this.schedule(() => {
         this.spawnProjectileWorld(from, vicTile, 'bomb');
         this.focusCameraOnTile(ev.victimFrom ?? ev.toTile, 1.72);
@@ -376,7 +400,7 @@ class SunnyBoardRenderer {
       const to = getTile(ev.focusTile);
       this.focusCameraOnTile(ev.focusTile, 1.68);
       this.onSpotlightBanner(ev.text, 'sabotage', dur);
-      window.partySFX?.announce(ev.text);
+      if (shouldSpeak) window.partySFX?.announce(ev.text);
       this.spawnProjectileWorld(from, to, 'ice');
       this.schedule(() => {
         this.burstWorld(to.wx, to.wy, '#7DD3FC', 26);
@@ -388,7 +412,7 @@ class SunnyBoardRenderer {
       const to = getTile(ev.focusTile);
       this.focusCameraOnTile(ev.fromTile, 1.58);
       this.onSpotlightBanner(ev.text, 'sabotage', dur);
-      window.partySFX?.announce(ev.text);
+      if (shouldSpeak) window.partySFX?.announce(ev.text);
       this.spawnProjectileWorld(from, to, 'coin');
       this.addFloatWorld(from.wx, from.wy, `-${ev.amount} 金幣`, '#DB2777');
       this.schedule(() => {
@@ -402,7 +426,7 @@ class SunnyBoardRenderer {
       const tB = getTile(ev.targetTo);
       this.focusCameraOnTile(ev.actorTo, 1.52);
       this.onSpotlightBanner(ev.text, 'sabotage', dur);
-      window.partySFX?.announce(ev.text);
+      if (shouldSpeak) window.partySFX?.announce(ev.text);
       this.schedule(() => {
         this.burstWorld(tA.wx, tA.wy, '#A855F7', 24);
         this.burstWorld(tB.wx, tB.wy, '#A855F7', 24);
@@ -422,7 +446,7 @@ class SunnyBoardRenderer {
       const zoom = ev.dramatic ? 1.7 : 1.52;
       this.focusCameraOnTile(ev.fromTile, zoom);
       this.onSpotlightBanner(ev.text, ev.dramatic ? 'treasure' : 'good', dur);
-      if (ev.dramatic) window.partySFX?.announce(ev.text);
+      if (ev.dramatic && shouldSpeak) window.partySFX?.announce(ev.text);
 
       // 1. Pre-walk 520ms Dice Tumble Hold!
       if (vis) {

@@ -17,6 +17,7 @@ class PartySFX {
     ];
     this.geminiVoiceIdx = -1;
     this.currentAudio = null;
+    this.isAiSpeaking = false;
     this.ttsSeq = 0;
     this.twVoices = [];
     this.twVoiceIdx = -1;
@@ -438,21 +439,25 @@ class PartySFX {
       .replace(/×2/g, '兩倍');
   }
 
-  // Natural Taiwanese Mandarin Party Announcer (Prefers Gemini 2.5 Neural Taiwan TTS, auto-fallbacks to Web Speech!)
-  async announce(rawText, isColloquialAlready = false) {
+  // Natural Taiwanese Mandarin Party Announcer
+  // When AI Taiwan Host is active: never falls back to robotic browser voice, never cuts off mid-sentence!
+  async announce(rawText, isColloquialAlready = false, priority = 'normal') {
     if (!this.voiceOn || this.muted || !rawText) return;
     const spoken = isColloquialAlready ? rawText : this.toTaiwanColloquial(rawText);
     if (!spoken) return;
 
-    const seq = ++this.ttsSeq;
-    if (this.currentAudio) {
-      try { this.currentAudio.pause(); } catch (_) {}
-      this.currentAudio = null;
-    }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-
-    // 1. Try Official Gemini 2.5 Flash Neural Taiwan Host Voice first!
+    // 1. Official Gemini 2.5 Flash Neural Taiwan Host Mode
     if (this.geminiTtsAvailable && this.geminiVoiceIdx >= 0) {
+      // Let an already-playing dramatic line finish naturally unless high-priority override
+      if (this.isAiSpeaking && priority !== 'high') return;
+
+      const seq = ++this.ttsSeq;
+      if (this.currentAudio) {
+        try { this.currentAudio.pause(); } catch (_) {}
+        this.currentAudio = null;
+      }
+      this.isAiSpeaking = true;
+
       try {
         const gv = this.geminiVoices[this.geminiVoiceIdx % this.geminiVoices.length];
         const resp = await fetch('/api/tts', {
@@ -460,26 +465,37 @@ class PartySFX {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: spoken, voice: gv.id, roomCode: this.roomCode }),
         });
-        if (resp.ok && seq === this.ttsSeq) {
-          const blob = await resp.blob();
-          if (seq !== this.ttsSeq) return;
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          audio.volume = 1.0;
-          audio.onended = () => URL.revokeObjectURL(url);
-          this.currentAudio = audio;
-          await audio.play();
-          return;
+        if (!resp.ok || seq !== this.ttsSeq) {
+          if (seq === this.ttsSeq) this.isAiSpeaking = false;
+          return; // Stay clean (no jarring robotic voice mixed in!)
         }
+        const blob = await resp.blob();
+        if (seq !== this.ttsSeq) return;
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.volume = 1.0;
+        const cleanup = () => {
+          URL.revokeObjectURL(url);
+          if (this.currentAudio === audio) {
+            this.currentAudio = null;
+            this.isAiSpeaking = false;
+          }
+        };
+        audio.onended = cleanup;
+        audio.onerror = cleanup;
+        this.currentAudio = audio;
+        await audio.play().catch(() => cleanup());
       } catch (_) {
-        // seamlessly fall through to browser speechSynthesis
+        if (seq === this.ttsSeq) this.isAiSpeaking = false;
       }
+      return;
     }
 
-    // 2. Fallback to browser Web Speech
+    // 2. Local browser voice mode (only used if Gemini Key is not configured)
     if (!('speechSynthesis' in window)) return;
     if (!this.twVoice) this.initVoices();
     try {
+      window.speechSynthesis.cancel();
       const ut = new SpeechSynthesisUtterance(spoken);
       if (this.twVoice) ut.voice = this.twVoice;
       ut.lang = 'zh-TW';
@@ -498,12 +514,13 @@ class PartySFX {
       if (this.geminiVoiceIdx >= this.geminiVoices.length) {
         this.geminiVoiceIdx = -1;
         this.voiceOn = false;
+        this.isAiSpeaking = false;
         if (this.currentAudio) { try { this.currentAudio.pause(); } catch (_) {} }
         return { on: false, label: '關' };
       }
       this.voiceOn = true;
       const gv = this.geminiVoices[this.geminiVoiceIdx];
-      this.announce('哈囉大家好，歡迎來到陽光派對大亂鬥，祝大家今天手氣超旺抱走大獎喔！', true);
+      this.announce('哈囉大家好，歡迎來到陽光派對大亂鬥，祝大家今天手氣超旺抱走大獎喔！', true, 'high');
       return { on: true, label: gv.label };
     }
 
