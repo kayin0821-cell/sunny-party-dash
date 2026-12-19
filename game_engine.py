@@ -438,7 +438,7 @@ class GameRoom:
             if p["action"]["skillId"] == "shield" and "shield" in p["skills"]:
                 p["skills"].remove("shield")
                 p["shielded"] = True
-                events.append({"type": "shield", "actorId": p["id"], "focusTile": p["pos"], "durationMs": 750, "text": f"🛡️ {p['name']} 開啟【無敵護盾】！"})
+                events.append({"type": "shield", "actorId": p["id"], "focusTile": p["pos"], "durationMs": 1050, "text": f"🛡️ {p['name']} 開啟【無敵護盾】！"})
 
         turbo_bonus = {}
         frozen_now = set()
@@ -452,13 +452,13 @@ class GameRoom:
 
             if sid == "turbo":
                 turbo_bonus[p["id"]] = 3
-                events.append({"type": "turbo", "actorId": p["id"], "focusTile": p["pos"], "durationMs": 700, "text": f"🚀 {p['name']} 發動【超級衝刺】步數 +3！"})
+                events.append({"type": "turbo", "actorId": p["id"], "focusTile": p["pos"], "durationMs": 1000, "text": f"🚀 {p['name']} 發動【超級衝刺】步數 +3！"})
             elif sid == "banana":
                 self.traps[p["pos"]] = {"ownerId": p["id"], "ownerTeam": p["team"], "type": "banana"}
-                events.append({"type": "trap_place", "actorId": p["id"], "tileId": p["pos"], "focusTile": p["pos"], "durationMs": 800, "text": f"🍌 {p['name']} 在地上偷放了【香蕉皮】！"})
+                events.append({"type": "trap_place", "actorId": p["id"], "tileId": p["pos"], "focusTile": p["pos"], "durationMs": 1100, "text": f"🍌 {p['name']} 在地上偷放了【香蕉皮】！"})
             elif target and target["id"] != p["id"]:
                 if target["shielded"]:
-                    events.append({"type": "reflect", "actorId": p["id"], "targetId": target["id"], "skillId": sid, "fromTile": p["pos"], "focusTile": target["pos"], "durationMs": 1300, "text": f"🛡️ {target['name']} 完美擋下 {p['name']} 的【{SKILLS[sid]['name']}】！"})
+                    events.append({"type": "reflect", "actorId": p["id"], "targetId": target["id"], "skillId": sid, "fromTile": p["pos"], "focusTile": target["pos"], "durationMs": 1800, "text": f"🛡️ {target['name']} 完美擋下 {p['name']} 的【{SKILLS[sid]['name']}】！"})
                     continue
                 p["sabotageCount"] += 1
                 target["hitCount"] += 1
@@ -472,22 +472,22 @@ class GameRoom:
                     p["coins"] += steal + (15 if is_wanted else 0)
                     old_pos = target["pos"]
                     target["pos"] = self.step_prev_tile(old_pos, 2)
-                    events.append({"type": "bomb", "actorId": p["id"], "targetId": target["id"], "fromTile": p["pos"], "victimFrom": old_pos, "toTile": target["pos"], "focusTile": target["pos"], "amount": steal, "durationMs": 1650, "text": f"💣 {p['name']} 炸飛了 {target['name']}！搶走 {steal} 🪙{btag}"})
+                    events.append({"type": "bomb", "actorId": p["id"], "targetId": target["id"], "fromTile": p["pos"], "victimFrom": old_pos, "toTile": target["pos"], "focusTile": target["pos"], "amount": steal, "durationMs": 2350, "text": f"💣 {p['name']} 炸飛了 {target['name']}！搶走 {steal} 🪙{btag}"})
                 elif sid == "swap":
                     p_old, t_old = p["pos"], target["pos"]
                     p["pos"], target["pos"] = t_old, p_old
-                    events.append({"type": "swap", "actorId": p["id"], "targetId": target["id"], "actorFrom": p_old, "actorTo": p["pos"], "targetTo": target["pos"], "focusTile": p["pos"], "durationMs": 1550, "text": f"🔀 {p['name']} 與 {target['name']} 瞬間交換位置！"})
+                    events.append({"type": "swap", "actorId": p["id"], "targetId": target["id"], "actorFrom": p_old, "actorTo": p["pos"], "targetTo": target["pos"], "focusTile": p["pos"], "durationMs": 2100, "text": f"🔀 {p['name']} 與 {target['name']} 瞬間交換位置！"})
                 elif sid == "freeze":
                     frozen_now.add(target["id"])
                     target["frozen"] = True
                     if is_wanted:
                         p["coins"] += 20
-                    events.append({"type": "freeze", "actorId": p["id"], "targetId": target["id"], "fromTile": p["pos"], "focusTile": target["pos"], "durationMs": 1450, "text": f"🧊 {p['name']} 把 {target['name']} 凍成冰磚！{btag}"})
+                    events.append({"type": "freeze", "actorId": p["id"], "targetId": target["id"], "fromTile": p["pos"], "focusTile": target["pos"], "durationMs": 2000, "text": f"🧊 {p['name']} 把 {target['name']} 凍成冰磚！{btag}"})
                 elif sid == "magnet":
                     steal = min(target["coins"], 25 * bmult)
                     target["coins"] -= steal
                     p["coins"] += steal
-                    events.append({"type": "magnet", "actorId": p["id"], "targetId": target["id"], "fromTile": target["pos"], "focusTile": p["pos"], "amount": steal, "durationMs": 1400, "text": f"🧲 {p['name']} 吸走 {target['name']} {steal} 🪙！{btag}"})
+                    events.append({"type": "magnet", "actorId": p["id"], "targetId": target["id"], "fromTile": target["pos"], "focusTile": p["pos"], "amount": steal, "durationMs": 1900, "text": f"🧲 {p['name']} 吸走 {target['name']} {steal} 🪙！{btag}"})
 
         for p in order:
             if p["id"] in frozen_now:
@@ -603,7 +603,7 @@ class GameRoom:
                         sub_events.append({"type": "event_bad", "tileId": p["pos"], "amount": l, "text": f"🦀 巨無霸螃蟹夾走 {p['name']} {l} 🪙！"})
 
             headline = sub_events[-1]["text"] if sub_events else f"🎲 {p['name']} 擲出 {base}{f'+{bonus}' if bonus else ''} 點前進！"
-            dur = 1850 if dramatic else 950
+            dur = 520 + len(path) * 340 + (1350 if dramatic else 680)
             events.append({
                 "type": "move_turn", "actorId": p["id"], "rolled": base, "bonus": bonus,
                 "fromTile": start_pos, "path": path, "finalTile": p["pos"],
@@ -611,8 +611,8 @@ class GameRoom:
             })
 
         self.turn_events = events
-        total_ms = sum(e.get("durationMs", 1000) for e in events) + 900
-        self.phase_ends_at = time.time() + min(22.0, max(8.0, total_ms / 1000.0))
+        total_ms = sum(e.get("durationMs", 1200) for e in events) + 1200
+        self.phase_ends_at = time.time() + min(52.0, max(10.0, total_ms / 1000.0))
         self.state_version += 1
 
     def compute_team_scores(self):

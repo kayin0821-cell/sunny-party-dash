@@ -254,6 +254,7 @@
         <button class="mini-btn" id="btn-pause" onclick="hostPost('/api/host/pause')">⏸️ 暫停</button>
         <button class="mini-btn" id="btn-skip" onclick="hostPost('/api/host/skip')">⏭️ 跳過</button>
         <button class="mini-btn" id="btn-bgm" onclick="toggleBgm()">🎵 音樂：關</button>
+        <button class="mini-btn" id="btn-voice" onclick="toggleVoice()">🎙️ 主播：關</button>
         <button class="mini-btn btn-fs" onclick="toggleFullscreen()">🖥️ 全螢幕</button>
         <button class="mini-btn" onclick="hostPost('/api/host/lobby')">⚙️ 回大廳</button>
       </div>
@@ -433,6 +434,11 @@
     function toggleBgm() {
       const on = window.partySFX.toggleBgm();
       document.getElementById('btn-bgm').textContent = on ? '🎵 音樂：開' : '🎵 音樂：關';
+    }
+
+    function toggleVoice() {
+      const on = window.partySFX.toggleVoice();
+      document.getElementById('btn-voice').textContent = on ? '🎙️ 主播：開' : '🎙️ 主播：關';
     }
 
     function toggleFullscreen() {

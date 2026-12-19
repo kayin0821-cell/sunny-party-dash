@@ -555,7 +555,7 @@ class GameRoom {
         p.skills.splice(p.skills.indexOf("shield"), 1);
         p.shielded = true;
         events.push({
-          type: "shield", actorId: p.id, focusTile: p.pos, durationMs: 750,
+          type: "shield", actorId: p.id, focusTile: p.pos, durationMs: 1050,
           text: `🛡️ ${p.name} 開啟【無敵護盾】！`,
         });
       }
@@ -573,20 +573,20 @@ class GameRoom {
       if (sid === "turbo") {
         turboBonus.set(p.id, 3);
         events.push({
-          type: "turbo", actorId: p.id, focusTile: p.pos, durationMs: 700,
+          type: "turbo", actorId: p.id, focusTile: p.pos, durationMs: 1000,
           text: `🚀 ${p.name} 發動【超級衝刺】步數 +3！`,
         });
       } else if (sid === "banana") {
         this.traps.set(p.pos, { ownerId: p.id, ownerTeam: p.team, type: "banana" });
         events.push({
-          type: "trap_place", actorId: p.id, tileId: p.pos, focusTile: p.pos, durationMs: 800,
+          type: "trap_place", actorId: p.id, tileId: p.pos, focusTile: p.pos, durationMs: 1100,
           text: `🍌 ${p.name} 在地上偷放了【香蕉皮】！`,
         });
       } else if (target && target.id !== p.id) {
         if (target.shielded) {
           events.push({
             type: "reflect", actorId: p.id, targetId: target.id, skillId: sid,
-            fromTile: p.pos, focusTile: target.pos, durationMs: 1300,
+            fromTile: p.pos, focusTile: target.pos, durationMs: 1800,
             text: `🛡️ ${target.name} 完美擋下 ${p.name} 的【${SKILLS[sid].name}】！`,
           });
           continue;
@@ -605,7 +605,7 @@ class GameRoom {
           events.push({
             type: "bomb", actorId: p.id, targetId: target.id,
             fromTile: p.pos, victimFrom: oldPos, toTile: target.pos, focusTile: target.pos,
-            amount: steal, durationMs: 1650,
+            amount: steal, durationMs: 2350,
             text: `💣 ${p.name} 炸飛了 ${target.name}！搶走 ${steal} 🪙${bountyTag}`,
           });
         } else if (sid === "swap") {
@@ -614,7 +614,7 @@ class GameRoom {
           events.push({
             type: "swap", actorId: p.id, targetId: target.id,
             actorFrom: pOld, actorTo: p.pos, targetTo: target.pos, focusTile: p.pos,
-            durationMs: 1550,
+            durationMs: 2100,
             text: `🔀 ${p.name} 與 ${target.name} 瞬間交換位置！`,
           });
         } else if (sid === "freeze") {
@@ -623,7 +623,7 @@ class GameRoom {
           if (isWanted) p.coins += 20;
           events.push({
             type: "freeze", actorId: p.id, targetId: target.id,
-            fromTile: p.pos, focusTile: target.pos, durationMs: 1450,
+            fromTile: p.pos, focusTile: target.pos, durationMs: 2000,
             text: `🧊 ${p.name} 把 ${target.name} 凍成冰磚！${bountyTag}`,
           });
         } else if (sid === "magnet") {
@@ -631,7 +631,7 @@ class GameRoom {
           target.coins -= steal; p.coins += steal;
           events.push({
             type: "magnet", actorId: p.id, targetId: target.id,
-            fromTile: target.pos, focusTile: p.pos, amount: steal, durationMs: 1400,
+            fromTile: target.pos, focusTile: p.pos, amount: steal, durationMs: 1900,
             text: `🧲 ${p.name} 吸走 ${target.name} ${steal} 🪙！${bountyTag}`,
           });
         }
@@ -776,7 +776,7 @@ class GameRoom {
         ? subEvents[subEvents.length - 1].text
         : `🎲 ${p.name} 擲出 ${base}${bonus ? `+${bonus}` : ""} 點前進！`;
 
-      const dur = dramatic ? 1850 : 950;
+      const dur = 520 + path.length * 340 + (dramatic ? 1350 : 680);
       events.push({
         type: "move_turn",
         actorId: p.id,
@@ -793,8 +793,8 @@ class GameRoom {
     }
 
     this.turnEvents = events;
-    const totalMs = events.reduce((acc, e) => acc + (e.durationMs || 1000), 0) + 900;
-    this.phaseEndsAt = this.nowSec() + Math.min(22, Math.max(8, totalMs / 1000));
+    const totalMs = events.reduce((acc, e) => acc + (e.durationMs || 1200), 0) + 1200;
+    this.phaseEndsAt = this.nowSec() + Math.min(52, Math.max(10, totalMs / 1000));
     this.version++;
   }
 
