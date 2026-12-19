@@ -897,6 +897,79 @@ class GameRoom {
 const room = new GameRoom();
 const subscribers = new Set();
 const enc = new TextEncoder();
+const ttsCache = new Map(); // cacheKey -> Uint8Array WAV buffer
+
+function pcm24kToWav(pcmBuf) {
+  const sampleRate = 24000;
+  const numChannels = 1;
+  const bitsPerSample = 16;
+  const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+  const blockAlign = (numChannels * bitsPerSample) / 8;
+  const dataSize = pcmBuf.length;
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + dataSize, 4);
+  header.write("WAVE", 8);
+  header.write("fmt ", 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(numChannels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(dataSize, 40);
+  return Buffer.concat([header, pcmBuf]);
+}
+
+async function synthesizeGeminiTaiwanTTS(text, voiceName = "Kore") {
+  const apiKey = process.env.USER_GEMINI_TTS_KEY || process.env.GEMINI_TTS_KEY;
+  if (!apiKey) return null;
+
+  const cleanText = String(text || "").trim().slice(0, 140);
+  if (!cleanText) return null;
+  const cacheKey = `${voiceName}:${cleanText}`;
+  if (ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
+
+  const prompt = `請用道地台灣人講國語的口音、像台灣歡樂綜藝節目主持人一樣自然親切又帶點熱血幽默的語氣、清晰適中不急躁的語速，直接唸出括號內的台詞（不要加任何額外字詞）：「${cleanText}」`;
+
+  const resp = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: {
+                voiceName: voiceName === "Puck" ? "Puck" : "Kore",
+              },
+            },
+          },
+        },
+      }),
+    }
+  );
+
+  if (!resp.ok) return null;
+  const data = await resp.json();
+  const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+  if (!inline?.data) return null;
+
+  const rawBuf = Buffer.from(inline.data, "base64");
+  const wavBuf = inline.mimeType?.includes("wav") ? rawBuf : pcm24kToWav(rawBuf);
+
+  if (ttsCache.size >= 80) {
+    const oldest = ttsCache.keys().next().value;
+    ttsCache.delete(oldest);
+  }
+  ttsCache.set(cacheKey, wavBuf);
+  return wavBuf;
+}
 
 function broadcast() {
   const payload = `data: ${JSON.stringify(room.getPublicState())}\n\n`;
@@ -955,6 +1028,29 @@ export default async function handler(req) {
   }
 
   if (req.method === "GET" && path === "/api/state") return jsonResp(room.getPublicState());
+
+  if (req.method === "GET" && path === "/api/tts-status") {
+    const enabled = Boolean(process.env.USER_GEMINI_TTS_KEY || process.env.GEMINI_TTS_KEY);
+    return jsonResp({ ok: true, geminiTts: enabled });
+  }
+
+  if (req.method === "POST" && path === "/api/tts") {
+    let body = {};
+    try { body = await req.json(); } catch {}
+    try {
+      const wav = await synthesizeGeminiTaiwanTTS(body.text, body.voice);
+      if (!wav) return jsonResp({ ok: false, error: "TTS unavailable" }, 503);
+      return new Response(wav, {
+        status: 200,
+        headers: {
+          "content-type": "audio/wav",
+          "cache-control": "public, max-age=3600",
+        },
+      });
+    } catch (e) {
+      return jsonResp({ ok: false, error: String(e) }, 500);
+    }
+  }
 
   if (req.method === "POST") {
     let body = {};

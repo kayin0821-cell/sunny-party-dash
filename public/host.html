@@ -447,8 +447,8 @@
       document.getElementById('btn-bgm').textContent = on ? '🎵 音樂：開' : '🎵 音樂：關';
     }
 
-    function toggleVoice() {
-      const res = window.partySFX.cycleVoice();
+    async function toggleVoice() {
+      const res = await window.partySFX.cycleVoice();
       document.getElementById('btn-voice').textContent = res.on ? `🎙️ 主播：${res.label}` : '🎙️ 主播：關';
     }
 

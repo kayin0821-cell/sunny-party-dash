@@ -9,12 +9,31 @@ class PartySFX {
     this.muted = false;
     this.bgmOn = false;
     this.voiceOn = false;
+    this.geminiTtsAvailable = false;
+    this.geminiVoices = [
+      { id: 'Kore', label: 'AI台灣女主持' },
+      { id: 'Puck', label: 'AI台灣男主持' },
+    ];
+    this.geminiVoiceIdx = -1;
+    this.currentAudio = null;
+    this.ttsSeq = 0;
     this.twVoices = [];
     this.twVoiceIdx = -1;
     this.twVoice = null;
     this.bgmTimer = null;
     this.bgmStep = 0;
     this.initVoices();
+    this.checkGeminiTts();
+  }
+
+  async checkGeminiTts() {
+    try {
+      const r = await fetch('/api/tts-status');
+      const d = await r.json();
+      this.geminiTtsAvailable = Boolean(d && d.geminiTts);
+    } catch (_) {
+      this.geminiTtsAvailable = false;
+    }
   }
 
   initVoices() {
@@ -417,14 +436,48 @@ class PartySFX {
       .replace(/×2/g, '兩倍');
   }
 
-  // Natural Taiwanese Mandarin Party Announcer (relaxed 0.93x pace, natural 1.0 pitch)
-  announce(rawText, isColloquialAlready = false) {
-    if (!this.voiceOn || this.muted || !('speechSynthesis' in window) || !rawText) return;
-    if (!this.twVoice) this.initVoices();
+  // Natural Taiwanese Mandarin Party Announcer (Prefers Gemini 2.5 Neural Taiwan TTS, auto-fallbacks to Web Speech!)
+  async announce(rawText, isColloquialAlready = false) {
+    if (!this.voiceOn || this.muted || !rawText) return;
     const spoken = isColloquialAlready ? rawText : this.toTaiwanColloquial(rawText);
     if (!spoken) return;
+
+    const seq = ++this.ttsSeq;
+    if (this.currentAudio) {
+      try { this.currentAudio.pause(); } catch (_) {}
+      this.currentAudio = null;
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+    // 1. Try Official Gemini 2.5 Flash Neural Taiwan Host Voice first!
+    if (this.geminiTtsAvailable && this.geminiVoiceIdx >= 0) {
+      try {
+        const gv = this.geminiVoices[this.geminiVoiceIdx % this.geminiVoices.length];
+        const resp = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: spoken, voice: gv.id }),
+        });
+        if (resp.ok && seq === this.ttsSeq) {
+          const blob = await resp.blob();
+          if (seq !== this.ttsSeq) return;
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audio.volume = 1.0;
+          audio.onended = () => URL.revokeObjectURL(url);
+          this.currentAudio = audio;
+          await audio.play();
+          return;
+        }
+      } catch (_) {
+        // seamlessly fall through to browser speechSynthesis
+      }
+    }
+
+    // 2. Fallback to browser Web Speech
+    if (!('speechSynthesis' in window)) return;
+    if (!this.twVoice) this.initVoices();
     try {
-      window.speechSynthesis.cancel();
       const ut = new SpeechSynthesisUtterance(spoken);
       if (this.twVoice) ut.voice = this.twVoice;
       ut.lang = 'zh-TW';
@@ -435,8 +488,23 @@ class PartySFX {
     } catch (_) {}
   }
 
-  // Cycle through available Taiwan voices (HsiaoChen -> YunJhe -> HsiaoYu -> Off)
-  cycleVoice() {
+  // Cycle through AI Taiwan Host voices (or local voices if Gemini Key isn't configured yet)
+  async cycleVoice() {
+    await this.checkGeminiTts();
+    if (this.geminiTtsAvailable) {
+      this.geminiVoiceIdx++;
+      if (this.geminiVoiceIdx >= this.geminiVoices.length) {
+        this.geminiVoiceIdx = -1;
+        this.voiceOn = false;
+        if (this.currentAudio) { try { this.currentAudio.pause(); } catch (_) {} }
+        return { on: false, label: '關' };
+      }
+      this.voiceOn = true;
+      const gv = this.geminiVoices[this.geminiVoiceIdx];
+      this.announce('哈囉大家好，歡迎來到陽光派對大亂鬥，祝大家今天手氣超旺抱走大獎喔！', true);
+      return { on: true, label: gv.label };
+    }
+
     this.initVoices();
     const maxChoices = Math.min(3, Math.max(1, this.twVoices.length));
     this.twVoiceIdx++;
