@@ -9,6 +9,8 @@ class PartySFX {
     this.muted = false;
     this.bgmOn = false;
     this.voiceOn = false;
+    this.twVoices = [];
+    this.twVoiceIdx = -1;
     this.twVoice = null;
     this.bgmTimer = null;
     this.bgmStep = 0;
@@ -20,18 +22,41 @@ class PartySFX {
     const pickVoice = () => {
       const voices = window.speechSynthesis.getVoices() || [];
       if (!voices.length) return;
-      // Strictly prefer natural Taiwanese Mandarin voices in quality order
-      const twList = voices.filter((v) => /zh[-_]TW/i.test(v.lang) || /Taiwan|臺灣|台灣/i.test(v.name));
-      this.twVoice =
-        twList.find((v) => /Google.*國語|Google.*臺灣|Google.*Taiwan/i.test(v.name)) ||
-        twList.find((v) => /HsiaoChen|HsiaoYu|YunJhe|Premium|Enhanced|Natural/i.test(v.name)) ||
-        twList.find((v) => /Meijia|美佳/i.test(v.name)) ||
-        twList[0] ||
-        voices.find((v) => /^zh/i.test(v.lang)) ||
-        null;
+      const twAll = voices.filter((v) => /zh[-_]TW/i.test(v.lang) || /Taiwan|臺灣|台灣|HsiaoChen|YunJhe|HsiaoYu|Meijia/i.test(v.name));
+      // Rank official Microsoft Natural Online Taiwan voices #1, then Google Taiwan, then Apple Premium/Meijia
+      const score = (v) => {
+        if (/HsiaoChen.*Natural/i.test(v.name)) return 100;
+        if (/YunJhe.*Natural/i.test(v.name)) return 95;
+        if (/HsiaoYu.*Natural/i.test(v.name)) return 90;
+        if (/Natural|Online/i.test(v.name)) return 85;
+        if (/Google.*(國語|臺灣|Taiwan)/i.test(v.name)) return 75;
+        if (/Premium|Enhanced|Siri/i.test(v.name)) return 65;
+        if (/Meijia|美佳/i.test(v.name)) return 40;
+        return 20;
+      };
+      this.twVoices = [...twAll].sort((a, b) => score(b) - score(a));
+      if (!this.twVoices.length) {
+        const zhFallback = voices.find((v) => /^zh/i.test(v.lang));
+        if (zhFallback) this.twVoices = [zhFallback];
+      }
+      if (this.twVoiceIdx >= 0 && this.twVoices.length) {
+        this.twVoice = this.twVoices[this.twVoiceIdx % this.twVoices.length];
+      } else {
+        this.twVoice = this.twVoices[0] || null;
+      }
     };
     pickVoice();
     window.speechSynthesis.onvoiceschanged = pickVoice;
+  }
+
+  getShortVoiceLabel(v) {
+    if (!v) return '預設';
+    if (/HsiaoChen/i.test(v.name)) return '曉臻(自然)';
+    if (/YunJhe/i.test(v.name)) return '允哲(自然)';
+    if (/HsiaoYu/i.test(v.name)) return '曉雨(自然)';
+    if (/Google/i.test(v.name)) return 'Google台灣';
+    if (/Meijia|美佳/i.test(v.name)) return '美佳';
+    return v.name.slice(0, 8);
   }
 
   ensure() {
@@ -410,15 +435,22 @@ class PartySFX {
     } catch (_) {}
   }
 
-  toggleVoice(forceState = null) {
-    this.voiceOn = forceState !== null ? forceState : !this.voiceOn;
-    if (!this.voiceOn && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    } else if (this.voiceOn) {
-      this.initVoices();
-      this.announce('哈囉大家好，台灣實況主播上線囉，祝大家今天手氣旺旺拿大獎！', true);
+  // Cycle through available Taiwan voices (HsiaoChen -> YunJhe -> HsiaoYu -> Off)
+  cycleVoice() {
+    this.initVoices();
+    const maxChoices = Math.min(3, Math.max(1, this.twVoices.length));
+    this.twVoiceIdx++;
+    if (this.twVoiceIdx >= maxChoices) {
+      this.twVoiceIdx = -1;
+      this.voiceOn = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      return { on: false, label: '關' };
     }
-    return this.voiceOn;
+    this.voiceOn = true;
+    this.twVoice = this.twVoices[this.twVoiceIdx] || null;
+    const label = this.getShortVoiceLabel(this.twVoice);
+    this.announce(`哈囉大家好，我是台灣實況主播${label.replace(/\(.*\)/, '')}，祝大家手氣旺旺拿大獎！`, true);
+    return { on: true, label };
   }
 
   // Rich Multi-Track Sunny Island Ensemble BGM (Marimba Lead + Warm Seventh Chords + Bass + Tropical Drums)

@@ -448,8 +448,8 @@
     }
 
     function toggleVoice() {
-      const on = window.partySFX.toggleVoice();
-      document.getElementById('btn-voice').textContent = on ? '🎙️ 主播：開' : '🎙️ 主播：關';
+      const res = window.partySFX.cycleVoice();
+      document.getElementById('btn-voice').textContent = res.on ? `🎙️ 主播：${res.label}` : '🎙️ 主播：關';
     }
 
     function toggleFullscreen() {
