@@ -1,5 +1,5 @@
 [build]
-  publish = "public"
+  publish = "public-v125"
   command = ""
 
 [build.environment]
@@ -13,21 +13,28 @@
   max = 1
 
 [[redirects]]
-  from = "/"
-  to = "/host.html"
-  status = 200
-
-[[redirects]]
   from = "/host"
-  to = "/host.html"
+  to = "/index.html"
   status = 200
 
 [[redirects]]
   from = "/play"
-  to = "/play.html"
+  to = "/index.html"
   status = 200
 
 [[redirects]]
   from = "/mobile"
-  to = "/play.html"
+  to = "/index.html"
   status = 200
+
+[[redirects]]
+  from = "/solo"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Referrer-Policy = "no-referrer"
+    X-Frame-Options = "DENY"
+    X-Robots-Tag = "noindex"
