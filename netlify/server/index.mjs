@@ -1,9 +1,18 @@
-import {randomUUID,timingSafeEqual} from 'node:crypto'
+import {scrypt,randomUUID,timingSafeEqual} from 'node:crypto'
+import {promisify} from 'node:util'
 import {Table} from './engine.mjs'
 import {restoreRoom,sessionKey,saver} from './checkpoint.mjs'
 import {openStore} from './storage.mjs'
 import {qrPNG} from './qr.mjs'
 export const config={path:['/api/*']}
+// Scoped to PR #1 only. Other origins still require the normal server secret.
+const previewOrigin='https://deploy-preview-1--sunny-party-dash-kayin.netlify.app'
+const derive=promisify(scrypt)
+async function checkPreviewPassword(input){
+ if(input.length!==32)return false
+ const actual=await derive(input,'9246551a038d44beac06eacbc131ec2c',32)
+ return timingSafeEqual(actual,Buffer.from('2057bc5e2a60043ab76c6865334cb119ebd96da87df896044ed455c650450655','hex'))
+}
 export function makeGame(storage){
 const table=new Table(), sessions=new Map(), admin=randomUUID(), waiting=new Set()
 let ready,backup
@@ -48,7 +57,8 @@ return async function handler(req){
  }
  if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json')return reply(403,{error:'請從遊戲頁面開啟'})
  const key=process.env.PARTY_HOST_KEY
- if(!key||key.length<16)return reply(503,{error:'尚未設定主持人密碼'})
+ const preview=url.origin===previewOrigin
+ if(!preview&&(!key||key.length<16))return reply(503,{error:'尚未設定主持人密碼'})
  if(Number(req.headers.get('content-length'))>4096)return reply(413,{error:'資料過長'})
  let body
  try{
@@ -63,7 +73,7 @@ return async function handler(req){
  }catch{return reply(400,{error:'請重新整理'})}
  if(path==='/api/host'){
   if(!auth){
-   if(typeof body.key!=='string'||!same(body.key,key))return reply(401,{error:'請輸入主持人密碼'})
+   if(typeof body.key!=='string'||!(preview?await checkPreviewPassword(body.key):same(body.key,key)))return reply(401,{error:'請輸入主持人密碼'})
    set('host',admin)
   }
   return empty()
