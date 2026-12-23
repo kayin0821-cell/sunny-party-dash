@@ -1,8 +1,8 @@
 {
   "name": "sunny-party-dash",
-  "version": "1.0.0",
+  "version": "12.6.0",
+  "private": true,
   "type": "module",
-  "dependencies": {
-    "@netlify/server": "latest"
-  }
+  "engines": {"node":"24.x"},
+  "dependencies": {"@netlify/server": "latest", "@netlify/blobs": "11.1.15"}
 }
