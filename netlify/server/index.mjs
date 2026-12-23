@@ -6,7 +6,7 @@ import {openStore} from './storage.mjs'
 import {qrPNG} from './qr.mjs'
 export const config={path:['/api/*']}
 export function makeGame(storage,verify=verifyHost){
-const table=new Table(), sessions=new Map(), waiting=new Set()
+const table=new Table(), sessions=new Map()
 let ready,backup,admin=randomUUID(),expires=0
 async function init(){
  const io=await storage()
@@ -17,23 +17,6 @@ async function init(){
 
 const same=(a,b)=>Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b))
 const changed=b=>b.version!==table.room.version||b.room!==table.room.roomCode||b.recoveryId!==table.room.recoveryId
-function advance(){
- table.step()
- for(const w of waiting)if(changed(w.body))w.done()
-}
-function wait(body,signal){
- return new Promise(resolve=>{
-  const w={body,done(){
-   clearTimeout(timer);waiting.delete(w);signal.removeEventListener('abort',w.done);resolve()
-  }}
-  const r=table.room
-  const until=(r.paused||!['initiative','lineup','planning','resolving'].includes(r.phase))?6000:Math.ceil((r.phaseEndsAt-table.time)*1000/(r.phase==='resolving'?table.speed:1))
-  const timer=setTimeout(w.done,Math.max(1,Math.min(until,6000)))
-  waiting.add(w);signal.addEventListener('abort',w.done,{once:true})
-  if(signal.aborted)w.done()
- })
-}
-// The deadline belongs to a pending poll. No background polling when the room is idle.
 return async function handler(req){
  const url=new URL(req.url),path=url.pathname,joinURL=url.origin+'/play'
  const headers=new Headers({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
@@ -85,7 +68,7 @@ return async function handler(req){
   return reply(503,{error:'正在讀取上次進度，請稍後重試'})
  }
  let sid=cookie('player'),pid=host?null:sessions.get(sessionKey(sid))
- advance()
+ table.step()
  if(body.op){
   if(host&&['join','leave','draw','roll'].includes(body.op))return reply(403,{error:'請使用手機加入'})
   try{pid=table.send(body,pid,host)}catch(e){return reply(400,{error:e.message})}
@@ -93,15 +76,11 @@ return async function handler(req){
    sid=randomUUID();set('player',sid);sessions.set(sessionKey(sid),pid)
   }
   if(host||body.op==='leave')for(const [s,id] of sessions)if(!table.room.players.has(id))sessions.delete(s)
-  advance()
- }else if(!changed(body)){
-  if(waiting.size>=64)return reply(429,{error:'連線忙碌，正在重試'})
-  await wait(body,req.signal)
-  advance()
-  await backup.flush()
-  if(!changed(body))return empty()
+  table.step()
  }
+ // A state check never waits for future player input.
  await backup.flush()
+ if(!body.op&&!changed(body))return empty()
  const state=table.get(host?null:sessions.get(sessionKey(sid)),host)
  if(host)state.backupIssue=backup.failed
  if(host)state.joinURL=joinURL

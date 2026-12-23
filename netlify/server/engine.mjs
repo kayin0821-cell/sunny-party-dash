@@ -175,7 +175,13 @@ function react12(r,pid,body,ms){
  if(x.kind==='ice'){
   if(p.team!==victim.team||body.value!=='chip')throw Error('只能協助同隊破冰')
   if(x.hits>=5)return
-  x.hits++
+  x.taps??={}
+  const previous=x.taps[pid]||0
+  const count=body.count??(previous+1)
+  if(!Number.isInteger(count)||count<1||count>5)throw Error('敲擊次數不正確')
+  if(count<=previous)return
+  x.taps[pid]=count
+  x.hits=Math.min(5,x.hits+count-previous)
   if(!x.helpers.includes(pid))x.helpers.push(pid)
   r.version++
   if(x.hits<5)return
@@ -441,6 +447,7 @@ class GameRoom {
       return;
     }
     this.round++;
+    this.turnId=this.roomCode+"-"+this.version+"-"+this.round
     if(this.round>1&&this.turnOrder?.length)this.turnOrder.push(this.turnOrder.shift())
     this.rollPool=shuffle(Array.from({length:12},(_,i)=>i+1))
     this.phase = "planning";
@@ -981,7 +988,7 @@ class GameRoom {
     const now = this.nowSec();
     const timeLeft = this.paused ? this.pauseRemaining : Math.max(0, this.phaseEndsAt - now);
     return {
-      version: this.version,
+      version: this.version,turnId:this.turnId,
       opening: ['initiative','lineup'].includes(this.phase)?{...this.opening}:undefined,
       turnOrder: [...(this.turnOrder||[])],
       roomCode: this.roomCode,
@@ -1072,6 +1079,7 @@ export class Table {
    if(solo)r.clearBots()
    return null
   }
+  if((op==='roll'||op==='react')&&body.turnId!==undefined)check(body.turnId===r.turnId,'回合已結束')
   if(op==='react'){
    react12(r,pid,body,this.get(pid,host).elapsed)
    return pid

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>陽光派對大亂鬥 ｜ 初雪島・雪島大會 V12.6</title>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>陽光派對大亂鬥 ｜ 初雪島・雪島大會 V12.6.1</title>
 <!-- The MIT License
 
 Copyright © 2010-2023 three.js authors
@@ -311,6 +311,10 @@ canvas.freeView:active{cursor:grabbing}
  .initiative p{font-size:14px}
  .phone .line:has(.myOrder){flex-wrap:wrap;gap:4px}
 }
+.emotes button{touch-action:manipulation}
+.emotes button.sending,.chipper:disabled{opacity:1;background:#1f7669;color:white}
+.emotes button.sending:after{content:" ✓"}
+.chipper:disabled small{color:white}
 </style></head>
 <body>
 <div id="world"><canvas id="game"></canvas></div>
@@ -1509,7 +1513,13 @@ function react12(r,pid,body,ms){
  if(x.kind==='ice'){
   if(p.team!==victim.team||body.value!=='chip')throw Error('只能協助同隊破冰')
   if(x.hits>=5)return
-  x.hits++
+  x.taps??={}
+  const previous=x.taps[pid]||0
+  const count=body.count??(previous+1)
+  if(!Number.isInteger(count)||count<1||count>5)throw Error('敲擊次數不正確')
+  if(count<=previous)return
+  x.taps[pid]=count
+  x.hits=Math.min(5,x.hits+count-previous)
   if(!x.helpers.includes(pid))x.helpers.push(pid)
   r.version++
   if(x.hits<5)return
@@ -1775,6 +1785,7 @@ class GameRoom {
       return;
     }
     this.round++;
+    this.turnId=this.roomCode+"-"+this.version+"-"+this.round
     if(this.round>1&&this.turnOrder?.length)this.turnOrder.push(this.turnOrder.shift())
     this.rollPool=shuffle(Array.from({length:12},(_,i)=>i+1))
     this.phase = "planning";
@@ -2315,7 +2326,7 @@ class GameRoom {
     const now = this.nowSec();
     const timeLeft = this.paused ? this.pauseRemaining : Math.max(0, this.phaseEndsAt - now);
     return {
-      version: this.version,
+      version: this.version,turnId:this.turnId,
       opening: ['initiative','lineup'].includes(this.phase)?{...this.opening}:undefined,
       turnOrder: [...(this.turnOrder||[])],
       roomCode: this.roomCode,
@@ -2406,6 +2417,7 @@ class Table {
    if(solo)r.clearBots()
    return null
   }
+  if((op==='roll'||op==='react')&&body.turnId!==undefined)check(body.turnId===r.turnId,'回合已結束')
   if(op==='react'){
    react12(r,pid,body,this.get(pid,host).elapsed)
    return pid
@@ -5524,18 +5536,36 @@ function prompt12(){
  const label=id=>escapeHTML(state.players.find(p=>p.id===id)?.name||'對手')
  const prompts=ms<l.end&&!state.paused?l.prompts.filter(x=>ms>=x.at&&!x.done&&(x.kind==='ice'?state.players.find(q=>q.id===x.pid)?.team===me.team:x.pid===me.id)):[]
  prompts.sort((a,b)=>Number(b.kind==='ice')-Number(a.kind==='ice')||b.at-a.at)
- const k=prompts.map(x=>x.key+':'+x.hits).join(',')
+ const shown=prompts.slice(0,solo?1:3)
+ const k=shown.map(x=>x.key).join(',')
  if(area.dataset.key!==k){
   area.dataset.key=k
-  area.innerHTML=prompts.slice(0,solo?1:3).map(x=>{
+  area.innerHTML=shown.map(x=>{
    const val=v=>x.key+'-'+v
    if(x.kind==='ice'){
     const who=x.pid===me.id?'你被冰凍了':'救援 '+label(x.pid)
-    return btn('react',propTag('freeze',me.team,'iceArt')+'<span><b>'+who+'</b>　再敲 '+(5-x.hits)+' 下<br><small>全隊合敲 5 下 · 被救者結算 +5 金幣<br>停走一次，破冰後丟回雪球</small></span>',val('chip'),'chipper')
+    return btn('react',propTag('freeze',me.team,'iceArt')+'<span><b>'+who+'</b>　<span data-progress></span><br><small>全隊合敲 5 下 · 被救者結算 +5 金幣<br>停走一次，破冰後丟回雪球</small></span>',val('chip'),'chipper')
    }
    return '<div class="emotes"><b>回敬 '+label(x.foe)+'</b><small>　只做表情</small><div>'+Object.entries(retorts).map(([key,line])=>btn('react',line,val(key))).join('')+'</div></div>'
   }).join('')
  }
+ // Keep the same touch target mounted through a burst of taps.
+ shown.forEach((x,i)=>{
+  const el=area.children[i],item=replies.get(x.key)
+  if(x.kind==='ice'){
+   const local=Math.max(0,(item?.count||0)-(x.taps?.[me.id]||0))
+   const remaining=Math.max(0,5-x.hits-local)
+   const text=remaining?'再敲 '+remaining+' 下':'已敲滿，確認中…'
+   const label=el.querySelector('[data-progress]')
+   if(label.textContent!==text)label.textContent=text
+   el.disabled=!remaining
+  }else{
+   for(const b of el.querySelectorAll('button')){
+    b.disabled=!!item
+    b.classList.toggle('sending',!!item&&b.dataset.val.endsWith('-'+item.value))
+   }
+  }
+ })
  if(history){
   const entries=l.log.filter(x=>x.at<=ms)
   const key=entries.map(x=>x.at+'-'+x.text).join('/')
@@ -5816,7 +5846,7 @@ if(sound.voiceOn){
 }
 let state,me,board,chosen=0,nick='',swapFrom='',skill=null,target=null,route='main',folded=false,menu=false,prompting=false,portraitFrame,animId,heroAngle=0,dragX
 
-let remaining=0,received=0,toastTimer,busy=false,bannerUntil=0,bannerText='',bannerCategory='',lastCheck=0,online=true
+let remaining=0,received=0,toastTimer,busy=false,bannerUntil=0,bannerText='',bannerCategory='',online=true
 // Host-only cues follow the authoritative timer. Never replay elapsed ticks.
 let beepFloor=6
 function countdown125(el,count){
@@ -5838,21 +5868,16 @@ function network125(ok){
  online=ok
  const bar=$('#reconnect')
  bar.hidden=ok
- if(ok)notice('已恢復連線，戰況已同步')
+ if(ok)notice(requestedRoll?'已恢復連線，正在確認擲骰':'已恢復連線，戰況已同步')
  else bar.querySelector('span').textContent=host?'連線中斷，正在重連。請保留主持頁。':'正在重連，請留在這個分頁。恢復後請確認是否已出牌。'
 }
-function reconnect125(){
- if(solo)return
- retryAt=0
- poll?.abort()
- lastCheck=0
- if(!busy)send('')
-}
+function reconnect125(){scheduleSync()}
 if(!solo){
- window.addEventListener('offline',()=>{network125(false);poll?.abort()})
+ window.addEventListener('offline',()=>{if(started){needSnapshot=true;network125(false);poll?.abort()}})
  window.addEventListener('online',reconnect125)
  window.addEventListener('pageshow',e=>{if(e.persisted)reconnect125()})
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reconnect125()})
+ window.addEventListener('focus',reconnect125)
  $('#retry').onclick=reconnect125
 }
 
@@ -5887,7 +5912,7 @@ function enter(){
   $('.ticket .line:last-child small').textContent='已有 '+state.players.length+' 人加入'
   return
  }
- app.innerHTML='<div class="welcome"><section class="hero"><span class="tag">12 / 29　✦　初雪島　V12.6</span><h1>陽光派對<span>大亂鬥</span></h1><div class="portrait"><canvas width="500" height="500"></canvas></div><strong>'+species[chosen]+'</strong>'+'<div class="showRow">'+(solo?btn('rehearse','試演第 5 輪','','showFx rehearsal')+btn('island','玩具島預覽','','showFx')+btn('fx','事件試映','','showFx'):'')+btn('kit','道具圖鑑','','showFx')+'</div>'+'</section>'+
+ app.innerHTML='<div class="welcome"><section class="hero"><span class="tag">12 / 29　✦　初雪島　V12.6.1</span><h1>陽光派對<span>大亂鬥</span></h1><div class="portrait"><canvas width="500" height="500"></canvas></div><strong>'+species[chosen]+'</strong>'+'<div class="showRow">'+(solo?btn('rehearse','試演第 5 輪','','showFx rehearsal')+btn('island','玩具島預覽','','showFx')+btn('fx','事件試映','','showFx'):'')+btn('kit','道具圖鑑','','showFx')+'</div>'+'</section>'+
  '<section class="panel ticket"><div class="line"><h2>選擇你的角色</h2><small>'+(solo?'單機 5 對 5':'手機加入')+'</small></div>'+
  '<label>暱稱<input id="nickname" placeholder="大家都怎麼叫你？" autocomplete="off" maxlength="12" value="'+escapeHTML(nick)+'"></label>'+
  '<div><div class="line"><b>十位選手</b><small>點選下方角色</small></div><div class="choices">'+avatarGrid()+'</div></div>'+
@@ -5979,7 +6004,7 @@ function hand(){
  routeInfo()+'<div class="cards">'+buttons+kitButton('hold',me.team,!skill)+'</div>'+
  '<p>'+(s?s.desc:me.steps===0&&me.pos===0?'旗格算第 1 步，擲到 1 點就停在旗格。':me.pos===0?'起點安全區，離開後才能放香蕉皮。':'骰子 1～12 點，每人不同。路線在岔路生效。')+'</p>'+
  (needs?'<div class="line"><b>選擇對手</b><small>'+(skill==='swap'?'無法與同格對手交換':'點選一位')+'</small></div>'+targets12():'')+
- btn('roll',(s?'出牌並擲骰':'直接擲骰')+'　⚄','','go wide',(needs&&!target)||state.paused)+history12()
+ btn('roll',requestedRoll?'確認擲骰中…':(s?'出牌並擲骰':'直接擲骰')+'　⚄','','go wide',!!requestedRoll||(needs&&!target)||state.paused)+history12()
 }
 function paintControls(){
  const playing=state.phase==='resolving'
@@ -6018,6 +6043,7 @@ function install(next,force=false){
  state=next;me=state.players.find(p=>p.id===state.pid)
  received=performance.now();remaining=state.timeLeft
  if(newPhase){
+  resetInputs()
   beepFloor=6
   if($('#voices').open)$('#voices').close()
   skill=null;target=null;route='main';folded=false;menu=false;prompting=false;swapFrom='';bannerText=''
@@ -6027,7 +6053,7 @@ function install(next,force=false){
  const running=state.phase==='planning'||state.phase==='resolving'
  app.className=host&&running?'board':''
  if(board)board.setState(state)
- if(!newPhase&&state.phase==='resolving'&&old.paused===state.paused&&old.speed===state.speed){clockUI();return}
+ if(!newPhase&&state.phase==='resolving'&&old.paused===state.paused&&old.speed===state.speed&&old.pid===state.pid&&(host||$('#iceBox'))){clockUI();return}
  if(state.phase==='lobby'){
   if(!me&&(solo||!host)){enter();}else lobby()
  }else if(['initiative','lineup'].includes(state.phase)){
@@ -6064,63 +6090,148 @@ function clockUI(){
  prompt12()
  if(state.phase==='resolving'&&bannerText&&replayTime()>bannerUntil){bannerText='';const b=$('.banner');if(b)b.textContent=''}
 }
-let pid=null,poll=null,retryAt=0
+let pid=null,poll=null,retryAt=0,nextRead=0,needSnapshot=false,started=false
+let failures=0,requestedRoll=null,activeWrite=null
+const replies=new Map()
+function scheduleSync(){
+ if(!started||solo)return
+ needSnapshot=true;retryAt=nextRead=0
+ if(poll)poll.abort()
+ if(!busy)void send('')
+}
+function resetInputs(){
+ replies.clear();requestedRoll=null
+}
+function queueReaction(value){
+ const [key,response]=value.split('-')
+ const x=state.live?.prompts.find(q=>q.key===key)
+ if(!x||x.done||state.paused||state.phase!=='resolving')return
+ const prev=replies.get(key),chip=response==='chip'
+ if(prev&&!chip)return
+ const count=chip?Math.max(prev?.count||0,x.taps?.[me.id]||0)+1:1
+ if(chip&&(count>5||x.hits+count-(x.taps?.[me.id]||0)>5))return
+ if(chip)sound.marimba(860,.10,.075)
+ const item={key,value:response,count,round:state.round,match:state.matchNumber,turnId:state.turnId}
+ if(solo)return send('react',item)
+ if(!prev)poll?.abort()
+ replies.set(key,{...item,due:prev?.due??(Date.now()+(chip?150:0))})
+ prompt12()
+}
+function queueRoll(){
+ const item={round:state.round,turnId:state.turnId,skill,target,route}
+ if(solo)return send('roll',item)
+ if(requestedRoll||!me||me.ready||state.paused||state.phase!=='planning')return
+ requestedRoll=item
+ const button=$('[data-do="roll"]')
+ if(button){button.disabled=true;button.textContent='確認擲骰中…'}
+ poll?.abort()
+ if(!online)scheduleSync()
+ else pump()
+}
+// Use a single flight. Only fresh, acknowledged game state may unlock pending input.
+function pump(){
+ if(solo)return send('')
+ if(!started||busy||document.hidden||Date.now()<retryAt)return
+ if(needSnapshot||!online)return send('')
+ if(requestedRoll){
+  if(state?.phase!=='planning'||state.turnId!==requestedRoll.turnId||!me||me.ready)requestedRoll=null
+  else if(!state.paused)return send('roll',requestedRoll)
+ }
+ for(const [key,item] of replies){
+  const x=state?.live?.prompts.find(p=>p.key===key)
+  if(state?.phase!=='resolving'||item.turnId!==state.turnId||!x||x.done||!me||(x.taps?.[me.id]||0)>=item.count){
+   replies.delete(key);continue
+  }
+  if(replayTime()>=state.live.end){replies.delete(key);nextRead=0;continue}
+  if(!state.paused&&Date.now()>=item.due)return send('react',item)
+ }
+ if(Date.now()>=nextRead)return send('')
+}
+function readDelay(){
+ const base=!state||state.paused?1800:
+   state.phase==='initiative'||state.phase==='lineup'?700:
+   state.phase==='planning'?(host||me?.ready?1050:1650):
+   state.phase==='resolving'?(host?900:2000):2000
+ const left=state&&!state.paused&&state.timeLeft>0?
+   (state.timeLeft*1000/(state.phase==='resolving'?state.speed:1))-(performance.now()-received):Infinity
+ return Math.min(base+Math.random()*200,Math.max(350,left+40))
+}
 async function send(op,more={}){
- if(op)poll?.abort()
- if(!op&&performance.now()<retryAt)return
- if(busy){
-  if(op&&!solo){await new Promise(r=>setTimeout(r,65));return send(op,more)}
+ if(solo){
+  try{
+   table.step()
+   if(op)pid=table.send({op,...more},pid,true,true)
+   if(op||!state||state.version!==table.room.version)install(structuredClone(table.get(pid,true)),!!op)
+  }catch(err){notice(err.message)}
   return
  }
+ if(busy){
+  if(!op||!poll)return
+  poll.abort()
+  await activeWrite
+  if(busy)return
+ }
+ if(!op&&Date.now()<retryAt)return
  busy=true
+ const ctl=new AbortController()
+ if(!op)poll=ctl
+ let release
+ activeWrite=new Promise(resolve=>{release=resolve})
+ const full=needSnapshot||!online
+ needSnapshot=false
+ const body={op,...more,version:full?undefined:state?.version,room:state?.roomCode,recoveryId:state?.recoveryId}
+ const deadline=setTimeout(()=>ctl.abort('timeout'),op?5000:3800)
+ const stop=new Promise((_,reject)=>ctl.signal.addEventListener('abort',()=>reject(ctl.signal.reason),{once:true}))
+ const request=async()=>{
+  const res=await fetch('/api/state',{signal:ctl.signal,cache:'no-store',method:'POST',headers:{'Content-Type':'application/json','X-View':mode},body:JSON.stringify(body)})
+  if(res.status===401&&host)return {login:true}
+  if(res.status===204&&!full&&!op)return {unchanged:true}
+  if(!res.ok&&res.status!==400)throw Error('連線不穩')
+  const data=await res.json()
+  if(data.error&&op)return {rejected:data.error}
+  if(!res.ok||!data.phase||!Array.isArray(data.players))throw Error('戰況不完整')
+  return {data}
+ }
  try{
-  const body={op,...more}
-  if(solo){
-   table.step()
-   if(op)pid=table.send(body,pid,true,true)
-   if(op||!state||state.version!==table.room.version)install(structuredClone(table.get(pid,true)),!!op)
-  }else{
-   const ctl=new AbortController()
-   if(!op)poll=ctl
-   const timer=setTimeout(()=>ctl.abort('timeout'),14000)
-   try{
-    const res=await fetch('/api/state',{signal:ctl.signal,method:'POST',headers:{'Content-Type':'application/json','X-View':mode},body:JSON.stringify({...body,version:online?state?.version:undefined,room:state?.roomCode,recoveryId:state?.recoveryId})})
-    if(res.status===401&&host){location.reload();return}
-    if(res.status===204){network125(true);return}
-    if(res.status===503){
-     const problem=await res.json()
-     if(problem.error==='尚未設定主持人密碼'){
-      retryAt=performance.now()+30000;network125(false)
-      $('#reconnect span').textContent='主持人尚未啟用房間，請稍後重試。';return
-     }
-     throw Error('服務暫時無法連線')
-    }
-    if(res.status===429||res.status>=500)throw Error('服務暫時無法連線')
-    const data=await res.json()
-    if(data.error){notice(data.error);return}
-    const wasOffline=!online
-    network125(true);install(data,!!op||wasOffline)
-   }finally{clearTimeout(timer)}
+  const result=await Promise.race([request(),stop])
+  if(ctl.signal.aborted)throw ctl.signal.reason
+  if(result.login){location.reload();return}
+  if(result.rejected){
+   if(op==='react')replies.delete(more.key)
+   if(op==='roll')requestedRoll=null
+   if(op!=='react')notice(result.rejected)
+   needSnapshot=true
+   return
   }
+  if(result.data){
+   if(result.data.players.some(p=>p.id===result.data.pid&&p.ready))requestedRoll=null
+   install(result.data,!!op||full)
+   if(op==='roll')requestedRoll=null
+  }
+  failures=0;retryAt=0;network125(true)
  }catch(err){
-  if(solo){notice(err.message);return}
-  if(err?.name==='AbortError'&&poll?.signal.reason!=='timeout')return
-  retryAt=performance.now()+2200
+  if(ctl.signal.aborted&&ctl.signal.reason!=='timeout'){
+   if(full)needSnapshot=true
+   return
+  }
+  failures++
+  needSnapshot=true
+  retryAt=Date.now()+Math.min(4000,350*2**Math.min(4,failures-1))+Math.random()*150
   network125(false)
- }finally{poll=null;busy=false}
+ }finally{
+  clearTimeout(deadline)
+  nextRead=Date.now()+readDelay()
+  poll=null;busy=false;release()
+ }
 }
 async function act(op,value){
- if(!online&&['draw','roll','join','react','again','remix','start','reset','pause','skip','fast'].includes(op)){reconnect125();return}
+ if(!online&&['draw','join','again','remix','start','reset','pause','skip','fast'].includes(op)){reconnect125();return}
  if(op==='island'){compareMap();return}
  if(host&&op!=='menu'&&op!=='help')sound.ensure()
  if(op==='rehearse'&&solo)return rehearse()
  if(op==='exitDemo'&&solo)return finishPractice()
  if(op==='photo')return openPhoto()
- if(op==='react'){
-  const [key,response]=value.split('-')
-  if(response==='chip')sound.marimba(860,.10,.075)
-  return send('react',{key,value:response,round:state.round,match:state.matchNumber})
- }
+ if(op==='react')return queueReaction(value)
  if(op==='kit'){openKit();return}
  if(op==='fx'){openTheatre(chosen);return}
  if(op==='lan'){ $('#lan').showModal();return }
@@ -6156,9 +6267,7 @@ async function act(op,value){
   return
  }
  if(op==='draw')return send('draw')
- if(op==='roll'){
-  return send(op,{round:state.round,skill,target,route})
- }
+ if(op==='roll')return queueRoll()
  if(op==='fullscreen'){
   try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notice('請使用瀏覽器的全螢幕功能')}
   menu=false;paintControls();liveScore();return
@@ -6174,6 +6283,7 @@ async function act(op,value){
    if(me&&state.phase==='planning')folded=board.showIsland
    menu=false;paintControls();clockUI();return
  }
+ if(requestedRoll&&['card','target','route'].includes(op))return
  if(op==='card'){skill=value===skill?null:value||null;target=null}
  else if(op==='target')target=value
  else if(op==='route')route=value
@@ -6228,8 +6338,9 @@ if(host&&!solo)await (async account=>{
  })
 })({"url":"https://nvbzibuwomwcixdybvfg.supabase.co","key":"sb_publishable_MDvMASQ0HnTnoESe37CCMQ_c09Pt8oE","email":"sup@players.taiwan3d.app","origin":"https://sunny-party-dash-kayin.netlify.app"})
 if(solo)await send()
-else await send('')
-setInterval(()=>{clockUI();if(solo||performance.now()-lastCheck>350){lastCheck=performance.now();send('')}},90)
+else {started=true;void send('')}
+setInterval(pump,90)
+setInterval(clockUI,90)
 if(solo&&new URLSearchParams(location.search).has('props'))openKit()
 else if(solo&&new URLSearchParams(location.search).has('map'))compareMap()
 </script>
