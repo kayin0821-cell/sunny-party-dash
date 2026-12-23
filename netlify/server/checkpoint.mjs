@@ -1,7 +1,7 @@
 // One authoritative room per server. Save immutable snapshots, never individual balances.
 import {randomUUID,createHash} from 'node:crypto'
 export const sessionKey=token=>createHash('sha256').update(token).digest('hex')
-const active=r=>['planning','resolving'].includes(r.phase)
+const active=r=>['initiative','lineup','planning','resolving'].includes(r.phase)
 export function encodeRoom(table,sessions){
  const {players,traps,tiles,nowSec,...room}=table.room
  return JSON.stringify({format:125,saved:Date.now(),room,players:[...players],traps:[...traps],

@@ -338,6 +338,7 @@ class GameRoom {
   }
 
   resetSeries() {
+    this.opening={}; this.turnOrder=[]; this.startPool=[];
     this.seriesScore = { red: 0, blue: 0 };
     this.matchNumber = 1;
     this.phase = "lobby";
@@ -380,7 +381,7 @@ class GameRoom {
     }
   }
 
-  startMatch() {
+  startMatch(drawOrder=false) {
     if (this.players.size === 0) {
       this.fillBots(3);
     } else {
@@ -411,7 +412,26 @@ class GameRoom {
       if(p.skills.includes('swap'))p.skills[p.skills.indexOf('swap')]=pick(['bomb','magnet','freeze'].filter(id=>!p.skills.includes(id)))
     }
     this.spawnTreasures(3);
-    this.startNextRound();
+    this.opening={};this.turnOrder=[];this.startPool=[]
+    if(!drawOrder)return this.startNextRound()
+    this.phase='initiative'
+    this.phaseEndsAt=this.nowSec()+15
+    this.startPool=shuffle(Array.from({length:12},(_,i)=>i+1))
+    this.version++
+    for(const p of this.players.values())if(p.isBot)this.drawOrder(p.id)
+  }
+
+  drawOrder(pid) {
+    if(this.phase!=='initiative'||this.paused||!this.players.has(pid)||Object.hasOwn(this.opening,pid))return false
+    this.opening[pid]=this.startPool.pop()
+    this.version++
+    if(Object.keys(this.opening).length===this.players.size){
+      this.turnOrder=[...this.players.keys()].sort((a,b)=>this.opening[b]-this.opening[a])
+      this.startPool=[]
+      this.phase='lineup'
+      this.phaseEndsAt=this.nowSec()+5
+    }
+    return true
   }
 
   startNextRound() {
@@ -421,6 +441,7 @@ class GameRoom {
       return;
     }
     this.round++;
+    if(this.round>1&&this.turnOrder?.length)this.turnOrder.push(this.turnOrder.shift())
     this.rollPool=shuffle(Array.from({length:12},(_,i)=>i+1))
     this.phase = "planning";
     this.paused = false;
@@ -462,7 +483,7 @@ class GameRoom {
   }
 
   togglePause() {
-    if (!["planning", "resolving"].includes(this.phase)) return;
+    if (!["initiative", "lineup", "planning", "resolving"].includes(this.phase)) return;
     const now = this.nowSec();
     if (!this.paused) {
       this.paused = true;
@@ -619,7 +640,7 @@ class GameRoom {
       }
     }
 
-    const order = this.practice?[...this.players.values()]:shuffle([...this.players.values()]);
+    const order = this.turnOrder?.length ? this.turnOrder.map(id=>this.players.get(id)) : this.practice?[...this.players.values()]:shuffle([...this.players.values()]);
 
     // 1. Shields
     for (const p of order) {
@@ -937,6 +958,14 @@ class GameRoom {
   tick() {
     if (this.paused) return false;
     const now = this.nowSec();
+    if(this.phase==='initiative' && now>=this.phaseEndsAt){
+      for(const id of this.players.keys())this.drawOrder(id)
+      return true
+    }
+    if(this.phase==='lineup' && now>=this.phaseEndsAt){
+      this.startNextRound()
+      return true
+    }
     if (this.phase === "planning" && now >= this.phaseEndsAt) {
       this.resolveTurn();
       return true;
@@ -953,6 +982,8 @@ class GameRoom {
     const timeLeft = this.paused ? this.pauseRemaining : Math.max(0, this.phaseEndsAt - now);
     return {
       version: this.version,
+      opening: ['initiative','lineup'].includes(this.phase)?{...this.opening}:undefined,
+      turnOrder: [...(this.turnOrder||[])],
       roomCode: this.roomCode,
       phase: this.phase,
       paused: this.paused,
@@ -1045,6 +1076,10 @@ export class Table {
    react12(r,pid,body,this.get(pid,host).elapsed)
    return pid
   }
+  if(op==='draw'){
+   check(r.drawOrder(pid),'本次擲骰已鎖定')
+   return pid
+  }
   if(op==='roll'){
    const p=r.players.get(pid)
    check(p&&r.phase==='planning'&&body.round===r.round&&!r.paused&&!p.ready,'本回合已鎖定')
@@ -1073,7 +1108,7 @@ export class Table {
      people()[red].team='blue';people()[blue].team='red'
     }
    }
-   r.startMatch()
+   r.startMatch(true)
    return pid
   }
   if(op==='reset'){r.resetSeries();r.restored=false;this.speed=1;return pid}
@@ -1098,7 +1133,7 @@ export class Table {
   if(op==='start'){
    check(people().length===10,'請先補滿十位選手')
    check(people().filter(p=>p.team==='red').length===5,'請重新分隊')
-   r.startMatch()
+   r.startMatch(true)
   }
   return pid
  }

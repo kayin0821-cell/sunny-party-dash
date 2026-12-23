@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>陽光派對大亂鬥 ｜ 初雪島・雪島大會 V12.5</title>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>陽光派對大亂鬥 ｜ 初雪島・雪島大會 V12.6</title>
 <!-- The MIT License
 
 Copyright © 2010-2023 three.js authors
@@ -281,6 +281,36 @@ canvas.freeView:active{cursor:grabbing}
 .board .pending span{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .board .pending strong{font-size:14px;margin:0;max-width:100%}
 @media(max-width:720px){.board .rack.pending{width:calc(100vw - 14px);left:7px;top:144px;padding:6px 9px;font-size:13px;max-height:30vh;overflow:auto;pointer-events:auto}.board .pending strong{font-size:12px}}
+
+/* Opening roll, use the same portraits and team colours as the lobby. */
+.initiative{margin:auto;width:min(100%,940px);gap:clamp(8px,1.65vh,18px);padding:clamp(16px,3.2vh,38px) clamp(16px,3vw,42px);text-align:center}
+.initiative>.line{color:#41647c;font-size:16px;letter-spacing:.04em}
+.initiative time,.myOrder{display:inline-block;padding:4px 12px;border-radius:18px;background:#153c5b;color:white;white-space:nowrap;font-variant-numeric:tabular-nums}
+.myOrder{font-size:13px;padding:3px 9px}
+.initiative h2{font-size:clamp(30px,5.2vh,54px);overflow-wrap:anywhere}
+.initiative p{color:#405e72;text-wrap:balance}
+.initiative ol{display:grid;grid-template:repeat(5,auto)/repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:clamp(5px,1.2vh,14px) 2.5%;margin:1vh 0 0;padding:0}
+.initiative li{display:flex;align-items:center;gap:9px;border-radius:16px;background:#eff6fb;padding:4px 10px;min-width:0;border:2px solid transparent;text-align:left}
+.initiative li.red{color:#ae332c;background:#fff1ef}
+.initiative li.blue{color:#155a9b;background:#e9f5ff}
+.initiative li.you{border-color:currentColor}
+.initiative li.leader{background:#fff2bc;box-shadow:inset 0 0 0 2px #ffcc4a}
+.initiative li i{font:800 18px/1 system-ui;color:#506776;min-width:1.4em;text-align:center}
+.initiative li b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(17px,1.65vw,24px)}
+.initiative li img.tiny{width:clamp(34px,7vh,72px);height:clamp(34px,7vh,72px);object-fit:contain}
+.initiative li strong{display:grid;place-items:center;width:clamp(32px,5.4vh,52px);aspect-ratio:1;border-radius:25%;background:white;box-shadow:0 3px 0 #16345125,0 5px 10px #173b5314;font:900 clamp(20px,3.2vh,30px)/1 system-ui;color:var(--navy)}
+@keyframes diceLand{0%{opacity:.1;transform:translateY(-10px) rotate(-125deg) scale(.7)}68%{transform:rotate(10deg) scale(1.12)}100%{transform:none}}
+@media(prefers-reduced-motion:no-preference){.initiative .land{animation:diceLand .48s ease-out}}
+@media(max-width:680px){
+ .initiative{padding:16px;gap:10px;border-radius:23px}
+ .initiative ol{grid-template:none;grid-auto-flow:row;gap:5px;margin-top:0}
+ .initiative li{padding:1px 8px;gap:7px;border-radius:12px}
+ .initiative li img.tiny{width:clamp(28px,4.6dvh,46px);height:clamp(28px,4.6dvh,46px)}
+ .initiative li strong{width:28px;font-size:17px}
+ .initiative li b,.initiative li i,.initiative>.line{font-size:15px}
+ .initiative p{font-size:14px}
+ .phone .line:has(.myOrder){flex-wrap:wrap;gap:4px}
+}
 </style></head>
 <body>
 <div id="world"><canvas id="game"></canvas></div>
@@ -306,8 +336,8 @@ canvas.freeView:active{cursor:grabbing}
 </dialog>
 <dialog id="guide"><button class="close" data-do="dismiss">關閉</button>
 <h2>一分鐘看懂玩法</h2>
-<p>紅藍兩隊各五人。先選路和一張道具，再擲骰。每輪從 1～12 點隨機抽取，每人點數不同，加速或陷阱仍可能讓大家同格。也可以不出牌，留到下一輪。時間到會自動擲骰。</p>
-<p><b>先陷害，再移動</b>　護盾優先，接著隨機決定攻擊與移動順序。遇到隊友擊掌，遇到對手踩扁搶錢。</p>
+<p>紅藍兩隊各五人。<b>開場先擲骰排順序</b>，點數大先出發，每輪第一位下輪排最後。開場骰不走路。<br>每輪選路和一張道具，再擲骰決定步數。每輪從 1～12 點隨機抽取，每人點數不同，加速或陷阱仍可能讓大家同格。也可以不出牌，留到下一輪。時間到會自動擲骰。</p>
+<p><b>先陷害，再移動</b>　護盾優先，接著按本輪順序使用炸彈等道具，再依同一順序移動。遇到隊友擊掌，遇到對手踩扁搶錢。</p>
 <div class="propRule"><img id="peelThumb" alt=""><p><b>香蕉皮</b>　圍巾只標示放置隊伍。第一個走過的人就會滑倒停步，香蕉皮隨即消失。對手或隊友踩到都要轉給放置者最多 15 枚金幣，放置者自己踩到只停步。護盾可清除陷阱。碼頭和旗格是安全區，不能放香蕉皮。</p></div>
 <div class="propRule"><img id="boxThumb" alt=""><p><b>雪頂寶箱</b>　經過就能開箱，獲得 25 枚金幣及一個寶箱。最後兩輪開箱可得 50 枚金幣。</p></div>
 <p><b>初雪島</b>　從碼頭走到方格旗算第 1 步。擲到 1 點就停在旗格，首次登上旗格不算繞圈。外環順時針。橋通往中央神殿，支線繞經沿岸再回到主路。北橋的一對星星代表穿越神殿的通道。路線只在經過岔路時生效。停在禮物格拿 35 枚、金幣格拿 15 枚、紫色格抽道具。</p>
@@ -1642,6 +1672,7 @@ class GameRoom {
   }
 
   resetSeries() {
+    this.opening={}; this.turnOrder=[]; this.startPool=[];
     this.seriesScore = { red: 0, blue: 0 };
     this.matchNumber = 1;
     this.phase = "lobby";
@@ -1684,7 +1715,7 @@ class GameRoom {
     }
   }
 
-  startMatch() {
+  startMatch(drawOrder=false) {
     if (this.players.size === 0) {
       this.fillBots(3);
     } else {
@@ -1715,7 +1746,26 @@ class GameRoom {
       if(p.skills.includes('swap'))p.skills[p.skills.indexOf('swap')]=pick(['bomb','magnet','freeze'].filter(id=>!p.skills.includes(id)))
     }
     this.spawnTreasures(3);
-    this.startNextRound();
+    this.opening={};this.turnOrder=[];this.startPool=[]
+    if(!drawOrder)return this.startNextRound()
+    this.phase='initiative'
+    this.phaseEndsAt=this.nowSec()+15
+    this.startPool=shuffle(Array.from({length:12},(_,i)=>i+1))
+    this.version++
+    for(const p of this.players.values())if(p.isBot)this.drawOrder(p.id)
+  }
+
+  drawOrder(pid) {
+    if(this.phase!=='initiative'||this.paused||!this.players.has(pid)||Object.hasOwn(this.opening,pid))return false
+    this.opening[pid]=this.startPool.pop()
+    this.version++
+    if(Object.keys(this.opening).length===this.players.size){
+      this.turnOrder=[...this.players.keys()].sort((a,b)=>this.opening[b]-this.opening[a])
+      this.startPool=[]
+      this.phase='lineup'
+      this.phaseEndsAt=this.nowSec()+5
+    }
+    return true
   }
 
   startNextRound() {
@@ -1725,6 +1775,7 @@ class GameRoom {
       return;
     }
     this.round++;
+    if(this.round>1&&this.turnOrder?.length)this.turnOrder.push(this.turnOrder.shift())
     this.rollPool=shuffle(Array.from({length:12},(_,i)=>i+1))
     this.phase = "planning";
     this.paused = false;
@@ -1766,7 +1817,7 @@ class GameRoom {
   }
 
   togglePause() {
-    if (!["planning", "resolving"].includes(this.phase)) return;
+    if (!["initiative", "lineup", "planning", "resolving"].includes(this.phase)) return;
     const now = this.nowSec();
     if (!this.paused) {
       this.paused = true;
@@ -1923,7 +1974,7 @@ class GameRoom {
       }
     }
 
-    const order = this.practice?[...this.players.values()]:shuffle([...this.players.values()]);
+    const order = this.turnOrder?.length ? this.turnOrder.map(id=>this.players.get(id)) : this.practice?[...this.players.values()]:shuffle([...this.players.values()]);
 
     // 1. Shields
     for (const p of order) {
@@ -2241,6 +2292,14 @@ class GameRoom {
   tick() {
     if (this.paused) return false;
     const now = this.nowSec();
+    if(this.phase==='initiative' && now>=this.phaseEndsAt){
+      for(const id of this.players.keys())this.drawOrder(id)
+      return true
+    }
+    if(this.phase==='lineup' && now>=this.phaseEndsAt){
+      this.startNextRound()
+      return true
+    }
     if (this.phase === "planning" && now >= this.phaseEndsAt) {
       this.resolveTurn();
       return true;
@@ -2257,6 +2316,8 @@ class GameRoom {
     const timeLeft = this.paused ? this.pauseRemaining : Math.max(0, this.phaseEndsAt - now);
     return {
       version: this.version,
+      opening: ['initiative','lineup'].includes(this.phase)?{...this.opening}:undefined,
+      turnOrder: [...(this.turnOrder||[])],
       roomCode: this.roomCode,
       phase: this.phase,
       paused: this.paused,
@@ -2349,6 +2410,10 @@ class Table {
    react12(r,pid,body,this.get(pid,host).elapsed)
    return pid
   }
+  if(op==='draw'){
+   check(r.drawOrder(pid),'本次擲骰已鎖定')
+   return pid
+  }
   if(op==='roll'){
    const p=r.players.get(pid)
    check(p&&r.phase==='planning'&&body.round===r.round&&!r.paused&&!p.ready,'本回合已鎖定')
@@ -2377,7 +2442,7 @@ class Table {
      people()[red].team='blue';people()[blue].team='red'
     }
    }
-   r.startMatch()
+   r.startMatch(true)
    return pid
   }
   if(op==='reset'){r.resetSeries();r.restored=false;this.speed=1;return pid}
@@ -2402,7 +2467,7 @@ class Table {
   if(op==='start'){
    check(people().length===10,'請先補滿十位選手')
    check(people().filter(p=>p.team==='red').length===5,'請重新分隊')
-   r.startMatch()
+   r.startMatch(true)
   }
   return pid
  }
@@ -4695,7 +4760,7 @@ class SunnyBoardRenderer {
   loop(now) {
     const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
-    if(this.state && !this.state.paused && !['lobby','series_over','round_over'].includes(this.state.phase)){
+    if(this.state && !this.state.paused && !['lobby','initiative','lineup','series_over','round_over'].includes(this.state.phase)){
       if(this.state.phase==='resolving')this.advanceClock(replayTime())
       this.render(now/1000,dt*(clockSpeed()||1))
     }
@@ -5822,7 +5887,7 @@ function enter(){
   $('.ticket .line:last-child small').textContent='已有 '+state.players.length+' 人加入'
   return
  }
- app.innerHTML='<div class="welcome"><section class="hero"><span class="tag">12 / 29　✦　初雪島　V12.5</span><h1>陽光派對<span>大亂鬥</span></h1><div class="portrait"><canvas width="500" height="500"></canvas></div><strong>'+species[chosen]+'</strong>'+'<div class="showRow">'+(solo?btn('rehearse','試演第 5 輪','','showFx rehearsal')+btn('island','玩具島預覽','','showFx')+btn('fx','事件試映','','showFx'):'')+btn('kit','道具圖鑑','','showFx')+'</div>'+'</section>'+
+ app.innerHTML='<div class="welcome"><section class="hero"><span class="tag">12 / 29　✦　初雪島　V12.6</span><h1>陽光派對<span>大亂鬥</span></h1><div class="portrait"><canvas width="500" height="500"></canvas></div><strong>'+species[chosen]+'</strong>'+'<div class="showRow">'+(solo?btn('rehearse','試演第 5 輪','','showFx rehearsal')+btn('island','玩具島預覽','','showFx')+btn('fx','事件試映','','showFx'):'')+btn('kit','道具圖鑑','','showFx')+'</div>'+'</section>'+
  '<section class="panel ticket"><div class="line"><h2>選擇你的角色</h2><small>'+(solo?'單機 5 對 5':'手機加入')+'</small></div>'+
  '<label>暱稱<input id="nickname" placeholder="大家都怎麼叫你？" autocomplete="off" maxlength="12" value="'+escapeHTML(nick)+'"></label>'+
  '<div><div class="line"><b>十位選手</b><small>點選下方角色</small></div><div class="choices">'+avatarGrid()+'</div></div>'+
@@ -5862,22 +5927,53 @@ function lobby(){
    (!solo&&host?btn('kick','×',p.id,'flat'):'')+'</div>').join('')+'</section>'
  }
  app.innerHTML=(!solo&&host?'<div class="hostRoom">'+QRblock():'')+'<section class="panel room"><div class="line"><h2>'+(me?escapeHTML(me.name)+'，你在'+teamsCN[me.team]:'分隊大廳')+'</h2><div class="row">'+(host?voice()+btn('shuffle','隨機分隊'):'')+'</div></div>'+
- (!solo&&host?'<div class="joinQR">'+btn('fill','電腦補滿')+btn('clear','清除電腦')+'</div>':'')+
+ (!solo&&host?'<div class="joinQR">'+btn('fill','電腦補滿')+btn('clear','清除電腦')+btn('logout','登出主持台','','flat')+'</div>':'')+
  '<div class="columns">'+teamPanel('red')+teamPanel('blue')+'</div>'+
  (host?'<p class="fine">'+(swapFrom?'再點另一隊的一位成員即可交換。':'點兩隊各一位成員可交換隊伍。'+(solo?' 其餘九位由電腦操作。':''))+'</p>'+
  '<div class="tuning">'+
  setting('maxRounds','回合數',[3,5,8,12,15].map(n=>[n,n+' 回合']))+
  setting('turnSeconds','出牌時間',[15,25,35,40].map(n=>[n,n+' 秒']))+setting('skillTier','道具',[['chaos','全開 7 種'],['simple','基礎 3 種']])+setting('winMode','勝負',Object.entries(opts))+'</div>':
- '<p>等候主持人開始比賽。</p>')+objectiveLine()+
+ '<p>等主持人開始，再擲骰決定出發順序。</p>')+objectiveLine()+
  '<div class="line"><div>'+(me?btn('leave','改暱稱或選角','','flat'):'')+btn('help','玩法說明','','flat')+'</div>'+
- (host?btn('start','開始比賽　→','','go',players.length!==10):'')+'</div></section>'+(!solo&&host?'</div>':'')
+ (host?btn('start','開場擲骰　→','','go',players.length!==10):'')+'</div></section>'+(!solo&&host?'</div>':'')
 }
+function drawScreen(old,newPhase){
+ const done=state.phase==='lineup', rolls=state.opening, mine=rolls[me?.id]
+ const ranking=[...state.players].sort((a,b)=>(rolls[b.id]||0)-(rolls[a.id]||0))
+ const count=Object.keys(rolls).length, first=ranking[0]
+ const personal=done&&me?'你排第 '+(state.turnOrder.indexOf(me.id)+1)+' 位':mine?'你擲出 '+mine+' 點':''
+ const head=done?(personal||escapeHTML(first.name)+' 先出發！'):personal||'誰先出發？'
+ const row=(p,i)=>{
+  const n=rolls[p.id], fresh=n&&!old?.opening?.[p.id]
+  return '<li class="'+p.team+(p===me?' you':'')+(done&&i===0?' leader':'')+'"><i>'+(n?i+1:'–')+'</i>'+icon(p.avatar.id)+'<b>'+escapeHTML(p.name)+'</b>'+
+    (p===me?'<small>你</small>':'')+(n?'<strong class="'+(fresh?'land':'')+'">'+n+'</strong>':'<small>待擲</small>')+'</li>'
+ }
+ const tip=state.paused?(state.restored?'已恢復進度，等待主持人繼續':'主持人已暫停'):
+   done?'護盾優先，再依序出招、移動。<br>這輪第一位，下輪排最後。':
+   me?'點數大先出發。這次只排順序，不走路。':host?'請看手機擲骰，點數大先出發。逾時自動代擲。':'請用選角時的瀏覽器重新加入。'
+ app.innerHTML='<section class="panel initiative"><div class="line"><span>開場骰　'+count+' / 10</span><div class="row">'+
+  (state.paused?'暫停中':'<time data-clock></time>')+(host?btn('pause',state.paused?'繼續':'暫停','','flat'):'')+
+  '</div></div><h2>'+head+'</h2><p>'+tip+'</p>'+
+  (me&&!mine?btn('draw','擲骰決定順序　⚄','','go wide',state.paused):'')+
+  '<ol>'+ranking.map(row).join('')+'</ol></section>'
+ if(host){
+  sound.holdVoice(state.paused)
+  if(!state.paused&&newPhase)sound.announce(done?(micName(first.name)||first.avatar.name)+'，'+rolls[first.id]+'點，搶到第一棒！':solo?'先擲骰，決定出發順序！':'請看手機，擲骰決定出發順序！',true,2)
+  if(!state.paused&&old?.opening&&count>Object.keys(old.opening).length)sound.marimba(done?880:580,.13,.08)
+ }
+ clockUI()
+}
+function orderLabel(){
+ const i=state.turnOrder?.indexOf(me?.id)
+ return i>=0?'<b class="myOrder">本輪第 '+(i+1)+' 位</b>':''
+}
+
 function hand(){
- if(me.ready)return '<div class="row">已擲出 '+me.action.rolled+' 點，等待其他玩家</div>'
+ if(me.ready)return '<div class="row">'+orderLabel()+' 已擲出 '+me.action.rolled+' 點，等待其他玩家</div>'
  const s=SKILLS[skill],needs=s?.targetType==='enemy'
  const buttons=me.skills.map(id=>kitButton(id,me.team,id===skill,'card',id==='banana'&&me.pos===0)).join('')
  const routes=[['main','外環'],['shortcut','走吊橋'],['detour','走支線']]
- return '<div class="line"><strong class="'+me.team+'">'+escapeHTML(me.name)+' · '+teamsCN[me.team]+'</strong><small>'+me.coins+' 金幣　'+me.treasures+' 寶箱</small>'+(host?btn('fold','收起','','flat'):'')+'</div>'+
+ return '<div class="line"><strong class="'+me.team+'">'+escapeHTML(me.name)+' · '+teamsCN[me.team]+'</strong>'+orderLabel()+'<small>'+me.coins+' 金幣　'+me.treasures+' 寶箱</small>'+(host?btn('fold','收起','','flat'):'')+'</div>'+
  (state.activePartyBanner?'<p>'+escapeHTML(state.activePartyBanner)+'</p>':'')+
  '<div class="options">'+routes.map(([id,n])=>btn('route',n,id,route===id?'on':'')).join('')+'</div>'+
  routeInfo()+'<div class="cards">'+buttons+kitButton('hold',me.team,!skill)+'</div>'+
@@ -5900,7 +5996,7 @@ function paintControls(){
  app.innerHTML=scores()+'<div class="tools">'+options+'</div>'+
  '<div class="stamp">'+(state.practice?'試演 · 你是小安　':'')+(state.paused?'暫停中':playing?btn('pause','暫停','','flat'):'<span data-clock></span>　'+btn('pause','暫停','','flat'))+'</div>'+
  (playing?(solo?'<div class="soloReact" id="iceBox"></div>':'')+'<div class="banner '+bannerCategory+'">'+cueHTML(bannerText)+'</div><div class="playtools">'+btn('fast',state.speed===2?'恢復原速':'2 倍速')+btn('skip','跳過演出')+(state.practice?btn('exitDemo','結束試演'):'')+'</div>':
-  (me?folded?btn('fold','查看手牌','','toggle'):'<section class="hand">'+hand()+'</section>':'<div class="banner">'+'<b>請看手機，選牌再擲骰</b>'+(state.activePartyBanner?'<br>'+escapeHTML(state.activePartyBanner):'')+'</div>')+
+  (me?folded?btn('fold','查看手牌','','toggle'):'<section class="hand">'+hand()+'</section>':'<div class="banner">'+'<b>'+escapeHTML(state.players.find(p=>p.id===state.turnOrder?.[0])?.name||'')+' 先手　·　請看手機選牌擲骰</b>'+(state.activePartyBanner?'<br>'+escapeHTML(state.activePartyBanner):'')+'</div>')+
   (me?'':pending125()))+
  (state.paused||prompting?'<div class="shade"><div class="panel"><h2>'+(prompting?'要結束這場比賽嗎？':state.restored?'第 '+state.round+' 輪進度已恢復':'比賽暫停')+'</h2><p>'+(prompting?'回大廳會清除本局進度。':state.restored?'請確認玩家已連回原角色，再繼續比賽。':'回合計時與動作已暫停。')+'</p><div class="row">'+(prompting?btn('cancel','取消')+btn('reset','結束並回大廳','','go'):btn('pause','繼續比賽','','go'))+'</div></div></div>':'')
 }
@@ -5934,6 +6030,8 @@ function install(next,force=false){
  if(!newPhase&&state.phase==='resolving'&&old.paused===state.paused&&old.speed===state.speed){clockUI();return}
  if(state.phase==='lobby'){
   if(!me&&(solo||!host)){enter();}else lobby()
+ }else if(['initiative','lineup'].includes(state.phase)){
+  drawScreen(old,newPhase)
  }else if(!running){
   endGame()
   if(host&&newPhase)showFinale()
@@ -6012,7 +6110,7 @@ async function send(op,more={}){
  }finally{poll=null;busy=false}
 }
 async function act(op,value){
- if(!online&&['roll','join','react','again','remix','start','reset','pause','skip','fast'].includes(op)){reconnect125();return}
+ if(!online&&['draw','roll','join','react','again','remix','start','reset','pause','skip','fast'].includes(op)){reconnect125();return}
  if(op==='island'){compareMap();return}
  if(host&&op!=='menu'&&op!=='help')sound.ensure()
  if(op==='rehearse'&&solo)return rehearse()
@@ -6049,6 +6147,15 @@ async function act(op,value){
   const from=swapFrom;swapFrom='';return send('pair',{value,from})
  }
  if(op==='again'||op==='remix')return send(op)
+ if(op==='logout'){
+  try{
+   const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(10000)})
+   if(!r.ok)throw Error()
+   location.reload()
+  }catch{notice('登出失敗，請確認連線後重試。')}
+  return
+ }
+ if(op==='draw')return send('draw')
  if(op==='roll'){
   return send(op,{round:state.round,skill,target,route})
  }
@@ -6086,24 +6193,40 @@ app.addEventListener('change',ev=>{
 })
 window.addEventListener('keydown',e=>{
  if(e.target.id==='nickname'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();act('join')}
- if(document.querySelector('dialog[open]')||!host||!['planning','resolving'].includes(state?.phase))return
+ if(document.querySelector('dialog[open]')||!host||!['initiative','lineup','planning','resolving'].includes(state?.phase))return
  if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,input,select')){e.preventDefault();act('pause')}
 })
-if(host&&!solo)await (async()=>{
- const check=key=>fetch('/api/host',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key}),signal:AbortSignal.timeout(12000)})
+if(location.origin!=="https://sunny-party-dash-kayin.netlify.app"){
+ app.innerHTML='<section class="panel ticket" style="margin:auto"><h2>初雪島已移至正式站</h2><a href="'+"https://sunny-party-dash-kayin.netlify.app"+(solo?'/solo':host?'/host':'/play')+'">前往正式站 →</a></section>'
+ await new Promise(()=>{})
+}
+if(host&&!solo)await (async account=>{
+ const check=token=>fetch('/api/host',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token}),signal:AbortSignal.timeout(12000)})
  try{if((await check()).ok)return}catch{}
- app.innerHTML='<form class="panel ticket" style="width:min(90vw,420px);margin:auto"><h2>初雪島 · 主持人</h2><label>主持人密碼<input type="password" required autocomplete="current-password"></label><button class="go wide">開啟分隊大廳</button><p role="status"></p><a href="/play">我是玩家，前往選角 →</a></form>'
- const form=app.querySelector('form')
+ app.innerHTML='<form class="panel ticket" style="width:min(90vw,420px);margin:auto"><h2>初雪島 · 主持人</h2><p>使用搶答派對的主持帳號登入</p><label>主持帳號<input name="username" autocomplete="username" readonly value="sup"></label><label>密碼<input name="password" type="password" required autocomplete="current-password"></label><button class="go wide">開啟分隊大廳</button><p role="status"></p><a href="/play">我是玩家，前往選角 →</a></form>'
+ const form=app.querySelector('form'),button=form.querySelector('button'),msg=form.querySelector('[role=status]'),password=form.elements.password
  await new Promise(done=>form.onsubmit=async e=>{
-  e.preventDefault();form.querySelector('button').disabled=true
+  e.preventDefault()
+  if(button.disabled)return
+  button.disabled=true;msg.textContent='登入中…'
   try{
-   const r=await check(form.querySelector('input').value)
+   const response=await fetch(account.url+'/auth/v1/token?grant_type=password',{
+    method:'POST',credentials:'omit',redirect:'error',headers:{'Content-Type':'application/json',apikey:account.key},
+    body:JSON.stringify({email:account.email,password:password.value}),signal:AbortSignal.timeout(12000)
+   })
+   if(!response.ok){
+    msg.textContent=response.status===429?'登入次數過多，請稍後再試。':response.status===400?'登入失敗，請確認 sup 的密碼。':'目前無法登入，請稍後再試。'
+    return
+   }
+   const {access_token}=await response.json()
+   if(!access_token)throw Error()
+   const r=await check(access_token)
    if(r.ok){form.remove();done();return}
-   form.querySelector('p').textContent=(await r.json()).error
-  }catch{form.querySelector('p').textContent='連線不穩，請再試一次'}
-  form.querySelector('button').disabled=false
+   msg.textContent=(await r.json()).error
+  }catch{msg.textContent='無法連線到登入服務，請檢查網路後再試。'}
+  finally{password.value='';button.disabled=false}
  })
-})()
+})({"url":"https://nvbzibuwomwcixdybvfg.supabase.co","key":"sb_publishable_MDvMASQ0HnTnoESe37CCMQ_c09Pt8oE","email":"sup@players.taiwan3d.app","origin":"https://sunny-party-dash-kayin.netlify.app"})
 if(solo)await send()
 else await send('')
 setInterval(()=>{clockUI();if(solo||performance.now()-lastCheck>350){lastCheck=performance.now();send('')}},90)

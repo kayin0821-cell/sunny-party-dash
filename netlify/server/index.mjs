@@ -1,21 +1,13 @@
-import {scrypt,randomUUID,timingSafeEqual} from 'node:crypto'
-import {promisify} from 'node:util'
+import {account,verifyHost} from './account.mjs'
+import {randomUUID,timingSafeEqual} from 'node:crypto'
 import {Table} from './engine.mjs'
 import {restoreRoom,sessionKey,saver} from './checkpoint.mjs'
 import {openStore} from './storage.mjs'
 import {qrPNG} from './qr.mjs'
 export const config={path:['/api/*']}
-// Scoped to PR #1 only. Other origins still require the normal server secret.
-const previewOrigin='https://deploy-preview-1--sunny-party-dash-kayin.netlify.app'
-const derive=promisify(scrypt)
-async function checkPreviewPassword(input){
- if(input.length!==32)return false
- const actual=await derive(input,'9246551a038d44beac06eacbc131ec2c',32)
- return timingSafeEqual(actual,Buffer.from('2057bc5e2a60043ab76c6865334cb119ebd96da87df896044ed455c650450655','hex'))
-}
-export function makeGame(storage){
-const table=new Table(), sessions=new Map(), admin=randomUUID(), waiting=new Set()
-let ready,backup
+export function makeGame(storage,verify=verifyHost){
+const table=new Table(), sessions=new Map(), waiting=new Set()
+let ready,backup,admin=randomUUID(),expires=0
 async function init(){
  const io=await storage()
  const raw=await io.read()
@@ -35,7 +27,7 @@ function wait(body,signal){
    clearTimeout(timer);waiting.delete(w);signal.removeEventListener('abort',w.done);resolve()
   }}
   const r=table.room
-  const until=(r.paused||!['planning','resolving'].includes(r.phase))?6000:Math.ceil((r.phaseEndsAt-table.time)*1000/(r.phase==='resolving'?table.speed:1))
+  const until=(r.paused||!['initiative','lineup','planning','resolving'].includes(r.phase))?6000:Math.ceil((r.phaseEndsAt-table.time)*1000/(r.phase==='resolving'?table.speed:1))
   const timer=setTimeout(w.done,Math.max(1,Math.min(until,6000)))
   waiting.add(w);signal.addEventListener('abort',w.done,{once:true})
   if(signal.aborted)w.done()
@@ -49,16 +41,14 @@ return async function handler(req){
  const empty=()=>new Response(null,{status:204,headers})
  const cookie=name=>req.headers.get('cookie')?.split(/;\s*/).find(c=>c.startsWith('__Host-'+name+'='))?.split('=')[1]||''
  const set=(name,value)=>headers.append('Set-Cookie','__Host-'+name+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Secure')
- const auth=same(cookie('host'),admin)
+ if(url.origin!==account.origin)return reply(410,{error:'請使用初雪島正式網址'})
+ const auth=Date.now()<expires&&same(cookie('host'),admin)
  if(path==='/api/qr'&&req.method==='GET'&&auth){
   if(Buffer.byteLength(joinURL)>106)return reply(414,{error:'請使用短網址'})
   headers.set('Content-Type','image/png')
   return new Response(qrPNG(joinURL),{headers})
  }
  if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json')return reply(403,{error:'請從遊戲頁面開啟'})
- const key=process.env.PARTY_HOST_KEY
- const preview=url.origin===previewOrigin
- if(!preview&&(!key||key.length<16))return reply(503,{error:'尚未設定主持人密碼'})
  if(Number(req.headers.get('content-length'))>4096)return reply(413,{error:'資料過長'})
  let body
  try{
@@ -71,9 +61,18 @@ return async function handler(req){
   body=JSON.parse(Buffer.from(raw,'latin1').toString())
   if(!body||typeof body!=='object'||Array.isArray(body))throw Error()
  }catch{return reply(400,{error:'請重新整理'})}
+ if(path==='/api/logout'){
+  if(auth){admin=randomUUID();expires=0}
+  headers.append('Set-Cookie','__Host-host=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict; Secure')
+  return empty()
+ }
  if(path==='/api/host'){
   if(!auth){
-   if(typeof body.key!=='string'||!(preview?await checkPreviewPassword(body.key):same(body.key,key)))return reply(401,{error:'請輸入主持人密碼'})
+   try{
+    if(!await verify(body.token))return reply(401,{error:'請用指定的主持帳號登入。'})
+   }catch{return reply(503,{error:'無法確認主持身分，請稍後再試。'})}
+   if(Date.now()>=expires)admin=randomUUID()
+   expires=Date.now()+4*3600000
    set('host',admin)
   }
   return empty()
@@ -88,7 +87,7 @@ return async function handler(req){
  let sid=cookie('player'),pid=host?null:sessions.get(sessionKey(sid))
  advance()
  if(body.op){
-  if(host&&['join','leave','roll'].includes(body.op))return reply(403,{error:'請使用手機加入'})
+  if(host&&['join','leave','draw','roll'].includes(body.op))return reply(403,{error:'請使用手機加入'})
   try{pid=table.send(body,pid,host)}catch(e){return reply(400,{error:e.message})}
   if(!host&&body.op==='join'){
    sid=randomUUID();set('player',sid);sessions.set(sessionKey(sid),pid)
